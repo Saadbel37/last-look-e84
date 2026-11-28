@@ -1,0 +1,13 @@
+/ {
+	aliases {
+		last-look-sw4 = &last_look_sw4;
+	};
+
+	last-look-buttons {
+		compatible = "gpio-keys";
+
+		last_look_sw4: sw4 {
+			gpios = <&gpio_prt8 7 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		};
+	};
+};

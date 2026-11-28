@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Last Look E84: Smart Campus Room Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Architectural Gallery Light + Silicon Ink Dark */
+      --paper: #f6f8fa;
+      --paper-pure: #ffffff;
+      --paper-stone: #ebf0f5;
+      --paper-line: #d3dce6;
+      --paper-ink: #0b1320;
+      --paper-muted: #435368;
+
+      --ink-bg: #08101c;
+      --ink-surface: #101b2e;
+      --ink-line: rgba(186, 206, 232, 0.18);
+      --ink-text: #f3f7fc;
+      --ink-muted: #a4b6ce;
+
+      /* Single Deliberate Accent (Infineon Silicon Emerald) */
+      --accent: #008266;
+      --accent-hover: #006b54;
+      --accent-bright: #00c99d;
+      --accent-tint: rgba(0, 130, 102, 0.10);
+      --accent-tint-dark: rgba(0, 201, 157, 0.14);
+
+      /* Semantic Status Colors (strictly for interactive room/sensor states) */
+      --st-free: #008a6b;
+      --st-wait: #0c6bc9;
+      --st-active: #d63a2f;
+      --st-alert: #c97a08;
+      --st-uncertain: #6d4cd9;
+
+      /* Strict 2-Font Pairing (no 3rd monospace font) */
+      --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+      --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+
+      /* Strict 3-Size Body Scale (Hero h1 & navbar wordmark exempt) */
+      --fs-h2: clamp(1.7rem, 3.1vw, 2.55rem);
+      --fs-body: 1rem;
+      --fs-sm: 0.875rem;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --nav-h: 64px;
+      --foot-h: 54px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ink-bg);
+      color: var(--paper-ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Single-Line Adaptive Top Navigation (borderless on hero) */
+    .top-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      padding: 0 clamp(18px, 4vw, 56px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      z-index: 80;
+      transition: background-color 220ms var(--ease), border-color 220ms var(--ease), color 220ms var(--ease);
+      border-bottom: 1px solid transparent;
+    }
+
+    .top-nav.theme-dark {
+      background: transparent;
+      color: var(--ink-text);
+    }
+
+    .top-nav.theme-dark.nav-separated {
+      background: rgba(8, 16, 28, 0.84);
+      backdrop-filter: blur(12px);
+      border-bottom-color: var(--ink-line);
+    }
+
+    .top-nav.theme-light {
+      background: rgba(246, 248, 250, 0.90);
+      backdrop-filter: blur(12px);
+      color: var(--paper-ink);
+      border-bottom-color: var(--paper-line);
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(12px, 2vw, 26px);
+      list-style: none;
+    }
+
+    .nav-link {
+      background: none;
+      border: none;
+      font-family: var(--font-body);
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      color: inherit;
+      opacity: 0.68;
+      cursor: pointer;
+      padding: 6px 0;
+      position: relative;
+      white-space: nowrap;
+      transition: opacity 180ms var(--ease), color 180ms var(--ease);
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      opacity: 1;
+    }
+
+    .nav-link.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--accent-bright);
+      border-radius: 2px;
+    }
+
+    .top-nav.theme-light .nav-link.active::after {
+      background: var(--accent);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+
+    .nav-toggle {
+      background: none;
+      border: 1px solid currentColor;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: var(--font-body);
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      color: inherit;
+      opacity: 0.82;
+      cursor: pointer;
+      transition: opacity 180ms var(--ease), background-color 180ms var(--ease);
+    }
+
+    .nav-toggle:hover,
+    .nav-toggle[aria-pressed="true"] {
+      opacity: 1;
+      background-color: var(--accent-tint-dark);
+    }
+
+    .top-nav.theme-light .nav-toggle:hover,
+    .top-nav.theme-light .nav-toggle[aria-pressed="true"] {
+      background-color: var(--accent-tint);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .slide-index-label {
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      opacity: 0.72;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    /* Slide Viewport Stage (bleeds to top: 0 for hero) */
+    .deck {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: calc(var(--nav-h) + clamp(16px, 2.5vh, 30px)) clamp(20px, 4.5vw, 64px) calc(var(--foot-h) + 18px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(36px, 0, 0);
+      transition: opacity 420ms var(--ease), transform 480ms var(--ease), visibility 0s linear 480ms;
+      overflow-y: auto;
+    }
+
+    .slide.prev-out {
+      transform: translate3d(-36px, 0, 0);
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+      transition: opacity 420ms var(--ease), transform 480ms var(--ease), visibility 0s linear 0s;
+    }
+
+    .slide.surface-dark {
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(0, 201, 157, 0.14), transparent 62%),
+        var(--ink-bg);
+      color: var(--ink-text);
+    }
+
+    .slide.surface-light {
+      background: var(--paper);
+      color: var(--paper-ink);
+    }
+
+    .slide.surface-stone {
+      background: var(--paper-stone);
+      color: var(--paper-ink);
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(18px, 2.6vh, 30px);
+    }
+
+    /* Kinetic Reveal Elements (always visible at rest on active slide) */
+    .slide [data-reveal] {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 480ms var(--ease), transform 520ms var(--ease);
+    }
+
+    .slide.active [data-reveal] {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .slide.active [data-reveal="1"] { transition-delay: 40ms; }
+    .slide.active [data-reveal="2"] { transition-delay: 110ms; }
+    .slide.active [data-reveal="3"] { transition-delay: 180ms; }
+    .slide.active [data-reveal="4"] { transition-delay: 250ms; }
+
+    /* Strict Typography Scale */
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 6.2vw, 5.2rem);
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      font-weight: 700;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: var(--fs-h2);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      max-width: 34ch;
+    }
+
+    h3 {
+      font-family: var(--font-display);
+      font-size: var(--fs-body);
+      line-height: 1.35;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    p, li {
+      font-size: var(--fs-body);
+      line-height: 1.55;
+      max-width: 65ch;
+    }
+
+    .muted {
+      color: var(--paper-muted);
+    }
+
+    .surface-dark .muted {
+      color: var(--ink-muted);
+    }
+
+    .small-text {
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+    }
+
+    /* Single Primary CTA Button */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-body);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .surface-dark .btn-primary {
+      background: var(--accent-bright);
+      color: #041914;
+    }
+
+    .surface-dark .btn-primary:hover {
+      background: #23ddb3;
+    }
+
+    /* Connected Segmented Control (for modes, durations, scenarios, lab focus) */
+    .segmented {
+      display: inline-flex;
+      background: var(--paper-stone);
+      border: 1px solid var(--paper-line);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+      max-width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .surface-stone .segmented {
+      background: var(--paper-pure);
+    }
+
+    .surface-dark .segmented {
+      background: var(--ink-surface);
+      border-color: var(--ink-line);
+    }
+
+    .seg-option {
+      border: none;
+      background: transparent;
+      color: var(--paper-muted);
+      font-family: var(--font-body);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease), color 180ms var(--ease);
+    }
+
+    .surface-dark .seg-option {
+      color: var(--ink-muted);
+    }
+
+    .seg-option[aria-selected="true"] {
+      background: var(--paper-pure);
+      color: var(--paper-ink);
+      box-shadow: 0 1px 3px rgba(11, 19, 32, 0.12);
+    }
+
+    .surface-stone .seg-option[aria-selected="true"] {
+      background: var(--paper-ink);
+      color: #ffffff;
+    }
+
+    .surface-dark .seg-option[aria-selected="true"] {
+      background: var(--accent-bright);
+      color: #041914;
+    }
+
+    /* ---------------- SLIDE 1: CENTERED MONUMENTAL HERO + WIDE STAGE ---------------- */
+    .hero-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(14px, 2vh, 22px);
+    }
+
+    .hero-copy {
+      max-width: 58ch;
+      color: var(--ink-muted);
+    }
+
+    .hero-stage {
+      width: min(100%, 880px);
+      margin-top: 4px;
+      border-radius: 18px;
+      border: 1px solid var(--ink-line);
+      background: var(--ink-surface);
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-board-frame {
+      background: #ffffff;
+      padding: 10px 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-board-frame img {
+      width: 100%;
+      max-height: clamp(195px, 32vh, 300px);
+      object-fit: contain;
+      display: block;
+    }
+
+    .optical-sweep {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 16%;
+      background: linear-gradient(90deg, transparent, rgba(0, 201, 157, 0.24), transparent);
+      transform: translateX(-140%);
+      animation: horizontalSweep 4.6s var(--ease) infinite;
+      pointer-events: none;
+    }
+
+    .hero-status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 20px;
+      border-top: 1px solid var(--ink-line);
+      font-size: var(--fs-sm);
+      color: var(--ink-muted);
+    }
+
+    .status-signal {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-text);
+      font-weight: 600;
+    }
+
+    .led-indicator {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background-color 220ms var(--ease), box-shadow 220ms var(--ease);
+    }
+
+    /* ---------------- LAYOUT HELPERS (HAIRLINES, NO NESTED CARD CAGES) ---------------- */
+    .split-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: clamp(24px, 4vw, 56px);
+      align-items: center;
+    }
+
+    .cols-3-hairline {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--paper-line);
+      border-bottom: 1px solid var(--paper-line);
+    }
+
+    .col-item {
+      padding: clamp(18px, 2.4vw, 28px) clamp(16px, 2vw, 26px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .col-item + .col-item {
+      border-left: 1px solid var(--paper-line);
+    }
+
+    .col-outcome {
+      margin-top: auto;
+      padding-top: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .hairline-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .hairline-table th,
+    .hairline-table td {
+      text-align: left;
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--paper-line);
+      font-size: var(--fs-sm);
+    }
+
+    .hairline-table th {
+      color: var(--paper-muted);
+      font-weight: 600;
+    }
+
+    .hairline-table tr.row-selected {
+      background: var(--accent-tint);
+    }
+
+    .hairline-table td.num {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .duration-control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dur-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: var(--paper-pure);
+      border: 1px solid var(--paper-line);
+      font-size: var(--fs-sm);
+      color: var(--paper-muted);
+    }
+
+    .dur-input {
+      width: 68px;
+      border: none;
+      background: transparent;
+      color: var(--paper-ink);
+      font-family: var(--font-body);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      padding: 4px 0;
+      outline: none;
+    }
+
+    .dur-input-group:focus-within {
+      border-color: var(--accent);
+    }
+
+    /* Slide 3: Countdown Ring Workbench */
+    .ring-stage {
+      background: var(--paper-pure);
+      border: 1px solid var(--paper-line);
+      border-radius: 16px;
+      padding: clamp(20px, 2.6vw, 32px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 206px;
+      height: 206px;
+    }
+
+    .ring-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-readout {
+      position: absolute;
+      inset: 0;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .ring-digits {
+      font-family: var(--font-display);
+      font-size: var(--fs-h2);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .qr-chip {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--paper-subtle);
+      border: 1px solid var(--paper-line);
+      text-align: left;
+    }
+
+    .qr-chip-svg {
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+      padding: 4px;
+      border-radius: 8px;
+      background: var(--paper-pure);
+      border: 1px solid var(--paper-line);
+    }
+
+    .qr-chip-svg rect {
+      fill: var(--paper-ink);
+    }
+
+    .qr-chip-code {
+      font-family: var(--font-display);
+      font-size: var(--fs-body);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      color: var(--accent-ink);
+    }
+
+    /* Slide 4: Dual Hardware Profile Comparison */
+    .profile-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(20px, 3.2vw, 44px);
+      border-top: 1px solid var(--paper-line);
+      padding-top: 22px;
+    }
+
+    .profile-pane {
+      transition: opacity 220ms var(--ease), transform 220ms var(--ease);
+    }
+
+    .profile-pane.inactive {
+      opacity: 0.42;
+    }
+
+    .clean-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .clean-bullets li {
+      padding-left: 18px;
+      position: relative;
+    }
+
+    .clean-bullets li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.62em;
+      width: 7px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    /* Slide 5: Interactive 8x8 Depth Canvas */
+    .tof-stage {
+      background: var(--paper-pure);
+      border: 1px solid var(--paper-line);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tof-grid-wrap {
+      position: relative;
+      background: #0c1524;
+      border-radius: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .tof-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 32px);
+      grid-template-rows: repeat(8, 32px);
+      gap: 4px;
+    }
+
+    .tof-cell {
+      border-radius: 5px;
+      background: rgba(148, 179, 219, 0.14);
+      display: grid;
+      place-items: center;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: rgba(243, 247, 252, 0.85);
+      transition: background-color 240ms var(--ease), transform 240ms var(--ease);
+    }
+
+    .tof-cell.base { background: rgba(12, 107, 201, 0.48); color: #e0f2fe; }
+    .tof-cell.item { background: #d97706; color: #ffffff; transform: scale(1.04); }
+    .tof-cell.uncertain { background: #7c3aed; color: #ffffff; }
+    .tof-cell.dropout { background: #dc2626; color: #ffffff; }
+
+    .tof-scan {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+      top: 0;
+      animation: verticalSweep 3.4s linear infinite;
+      pointer-events: none;
+    }
+
+    .vertical-tabs {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--paper-line);
+    }
+
+    .vtab {
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--paper-line);
+      border-left: 3px solid transparent;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      color: var(--paper-ink);
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
+    }
+
+    .vtab:hover {
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .vtab[aria-selected="true"] {
+      background: var(--paper-pure);
+      border-left-color: var(--accent);
+    }
+
+    /* Slide 6: Infineon Live Lab Interactive Diagram Stage */
+    .livelab-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.68fr);
+      gap: clamp(20px, 3vw, 40px);
+      align-items: center;
+    }
+
+    .livelab-canvas {
+      position: relative;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
+    }
+
+    .livelab-canvas img {
+      width: 100%;
+      height: auto;
+      max-height: clamp(240px, 46vh, 420px);
+      object-fit: contain;
+      display: block;
+    }
+
+    .lab-spotlight {
+      position: absolute;
+      border: 2.5px solid var(--accent);
+      background: rgba(0, 201, 157, 0.14);
+      border-radius: 10px;
+      pointer-events: none;
+      opacity: 0;
+      transition: left 280ms var(--ease), top 280ms var(--ease), width 280ms var(--ease), height 280ms var(--ease), opacity 220ms var(--ease);
+    }
+
+    .lab-spotlight.visible {
+      opacity: 1;
+    }
+
+    /* Slide 7: E84 Hardware Twin */
+    .board-diagram-box {
+      background: var(--paper-pure);
+      border: 1px solid var(--paper-line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .board-diagram-media {
+      position: relative;
+      background: #ffffff;
+      padding: 10px;
+    }
+
+    .board-diagram-media img {
+      width: 100%;
+      max-height: 310px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .pin-marker {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-bright);
+      border: 2px solid #08101c;
+      transform: translate(-50%, -50%);
+      animation: markerPulse 2.4s ease-out infinite;
+    }
+
+    .twin-panel {
+      background: var(--paper-pure);
+      border: 1px solid var(--paper-line);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .telemetry-log {
+      background: #0b1320;
+      color: #d6f5ec;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: var(--fs-sm);
+      line-height: 1.48;
+      height: 132px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      word-break: break-word;
+    }
+
+    /* Slide 8: Animated Architecture SVG & Metrics */
+    .arch-frame {
+      background: var(--paper-pure);
+      border: 1px solid var(--paper-line);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+
+    .arch-svg {
+      width: 100%;
+      height: auto;
+      max-height: 230px;
+      display: block;
+    }
+
+    .flow-line {
+      stroke-dasharray: 8 7;
+      animation: dashSlide 1.8s linear infinite;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--paper-line);
+    }
+
+    .metric-cell {
+      padding: 16px 20px 4px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .metric-cell + .metric-cell {
+      padding-left: 20px;
+      border-left: 1px solid var(--paper-line);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--paper-line);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 760ms var(--ease) 200ms;
+    }
+
+    .slide.active .bar-fill {
+      transform: scaleX(1);
+    }
+
+    /* Slide 10: 60-Second Pitch Sequence */
+    .sequence-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--ink-line);
+      border-bottom: 1px solid var(--ink-line);
+    }
+
+    .seq-step {
+      padding: 22px 18px;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-top: 3px solid transparent;
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      color: var(--ink-text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background-color 200ms var(--ease), border-color 200ms var(--ease);
+    }
+
+    .seq-step + .seq-step {
+      border-left: 1px solid var(--ink-line);
+    }
+
+    .seq-step[aria-selected="true"] {
+      background: var(--ink-surface);
+      border-top-color: var(--accent-bright);
+    }
+
+    .seq-time {
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--accent-bright);
+    }
+
+    /* Bottom Controls & Progress Rail */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--foot-h);
+      padding: 0 clamp(18px, 4vw, 56px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 80;
+      transition: background-color 220ms var(--ease), border-color 220ms var(--ease), color 220ms var(--ease);
+      border-top: 1px solid transparent;
+    }
+
+    .bottom-bar.theme-dark {
+      background: rgba(8, 16, 28, 0.86);
+      backdrop-filter: blur(10px);
+      border-top-color: var(--ink-line);
+      color: var(--ink-muted);
+    }
+
+    .bottom-bar.theme-light {
+      background: rgba(246, 248, 250, 0.92);
+      backdrop-filter: blur(10px);
+      border-top-color: var(--paper-line);
+      color: var(--paper-muted);
+    }
+
+    .rail {
+      flex: 1;
+      max-width: 420px;
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .rail-dot {
+      flex: 1;
+      height: 4px;
+      border: none;
+      border-radius: 999px;
+      background: currentColor;
+      opacity: 0.24;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .rail-dot:hover {
+      opacity: 0.55;
+      transform: scaleY(1.6);
+    }
+
+    .rail-dot.done {
+      opacity: 0.65;
+      background: var(--accent-bright);
+    }
+
+    .bottom-bar.theme-light .rail-dot.done {
+      background: var(--accent);
+    }
+
+    .rail-dot.active {
+      opacity: 1;
+      background: rgba(0, 201, 157, 0.28);
+    }
+
+    .rail-dot.active::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--accent-bright);
+      transform-origin: left center;
+      transform: scaleX(var(--auto-p, 1));
+    }
+
+    .bottom-bar.theme-light .rail-dot.active::after {
+      background: var(--accent);
+    }
+
+    .pager-group {
+      display: inline-flex;
+      border: 1px solid currentColor;
+      border-radius: 8px;
+      overflow: hidden;
+      opacity: 0.88;
+    }
+
+    .pager-btn {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-family: var(--font-body);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease);
+    }
+
+    .pager-btn + .pager-btn {
+      border-left: 1px solid currentColor;
+    }
+
+    .pager-btn:hover {
+      background: var(--accent-tint-dark);
+    }
+
+    .bottom-bar.theme-light .pager-btn:hover {
+      background: var(--accent-tint);
+    }
+
+    /* Animations */
+    @keyframes horizontalSweep {
+      0% { transform: translateX(-160%); }
+      55% { transform: translateX(740%); }
+      100% { transform: translateX(740%); }
+    }
+
+    @keyframes verticalSweep {
+      0% { top: 0%; opacity: 0.9; }
+      100% { top: 98%; opacity: 0.15; }
+    }
+
+    @keyframes dashSlide {
+      to { stroke-dashoffset: -30; }
+    }
+
+    @keyframes markerPulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 201, 157, 0.72); }
+      70% { box-shadow: 0 0 0 12px rgba(0, 201, 157, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 201, 157, 0); }
+    }
+
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .split-2, .cols-3-hairline, .profile-columns, .livelab-stage, .metric-row, .sequence-grid {
+        grid-template-columns: 1fr;
+      }
+      .col-item + .col-item, .metric-cell + .metric-cell, .seq-step + .seq-step {
+        border-left: none;
+        border-top: 1px solid var(--paper-line);
+        padding-left: 0;
+      }
+      .seq-step + .seq-step {
+        border-top-color: var(--ink-line);
+      }
+      .slide {
+        justify-content: flex-start;
+      }
+      .tof-grid {
+        grid-template-columns: repeat(8, 26px);
+        grid-template-rows: repeat(8, 26px);
+      }
+      .rail { display: none; }
+    }
+
+    @media (max-width: 520px) {
+      .top-nav, .bottom-bar { padding: 0 16px; }
+      .slide { padding-left: 16px; padding-right: 16px; }
+      .hero-display { font-size: clamp(2.05rem, 8.5vw, 3rem); overflow-wrap: break-word; }
+      .segmented { flex-wrap: wrap; max-width: 100%; }
+      .segmented button { flex: 1 1 auto; text-align: center; }
+      .hero-status-strip { flex-direction: column; align-items: flex-start; gap: 6px; }
+      .tof-grid {
+        grid-template-columns: repeat(8, 22px);
+        grid-template-rows: repeat(8, 22px);
+        gap: 3px;
+      }
+      .tof-cell { font-size: var(--fs-sm); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- SINGLE-LINE NAVIGATION -->
+  <header class="top-nav theme-dark" id="topNav">
+    <a class="brand-wordmark" id="brandHome" tabindex="0">Last Look E84</a>
+    <ul class="nav-links" id="navLinks">
+      <li><button class="nav-link active" data-jump="0" type="button">Overview</button></li>
+      <li><button class="nav-link" data-jump="2" type="button">Check-in</button></li>
+      <li><button class="nav-link" data-jump="3" type="button">Privacy</button></li>
+      <li><button class="nav-link" data-jump="5" type="button">Live Lab</button></li>
+      <li><button class="nav-link" data-jump="7" type="button">Architecture</button></li>
+      <li><button class="nav-link" data-jump="9" type="button">Demo</button></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="nav-toggle" id="autoPlayBtn" type="button" aria-pressed="false">Auto-Play</button>
+      <span class="slide-index-label" id="slideCounter">1 / 10</span>
+    </div>
+  </header>
+
+  <main class="deck" id="deck">
+    <!-- SLIDE 1: MONUMENTAL CENTERED HERO + WIDE HARDWARE STAGE -->
+    <section class="slide surface-dark active" data-theme="dark" data-title="Overview">
+      <div class="slide-inner hero-wrap">
+        <h1 data-reveal="1">Free rooms instead of ghost bookings</h1>
+        <p class="hero-copy" data-reveal="2">
+          Last Look E84 detects unused study rooms and forgotten belongings locally on the Infineon PSOC Edge E84, with zero microphones and an opt-in physical camera module.
+        </p>
+        <div data-reveal="3">
+          <button class="btn-primary" id="startDeckBtn" type="button">Start tour</button>
+        </div>
+        <div class="hero-stage" data-reveal="4">
+          <div class="hero-board-frame">
+            <img src="assets/kit_pse84_eval_top_annotated.png" alt="Infineon KIT_PSE84_EVAL Evaluation Kit with annotated headers" />
+            <div class="optical-sweep"></div>
+          </div>
+          <div class="hero-status-strip">
+            <span class="status-signal">
+              <span class="led-indicator" id="heroLed" style="background:var(--st-free); box-shadow:0 0 12px var(--st-free);"></span>
+              <span id="heroStatusText">Room 2B: Free, camera-free profile</span>
+            </span>
+            <span>PSOC Edge E84 Cortex-M33, 200 MHz</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: THE 3 CAMPUS PROBLEMS -->
+    <section class="slide surface-light" data-theme="light" data-title="Campus Problems">
+      <div class="slide-inner">
+        <h2 data-reveal="1">Three daily study-room problems on campus</h2>
+        <p class="muted" data-reveal="2">
+          Students hunt for open desks while booked group rooms sit empty or chargers get left behind during room turnover.
+        </p>
+
+        <svg viewBox="0 0 1120 34" fill="none" style="width:100%; height:34px;" data-reveal="2" aria-hidden="true">
+          <line x1="20" y1="17" x2="1100" y2="17" stroke="#d3dce6" stroke-width="2" />
+          <line x1="20" y1="17" x2="1100" y2="17" stroke="#008266" stroke-width="2" class="flow-line" />
+          <circle cx="185" cy="17" r="6" fill="#0c6bc9" />
+          <circle cx="560" cy="17" r="6" fill="#008266" />
+          <circle cx="935" cy="17" r="6" fill="#c97a08" />
+        </svg>
+
+        <div class="cols-3-hairline" data-reveal="3">
+          <article class="col-item">
+            <h3>Ghost bookings at start time</h3>
+            <p class="muted">
+              A room is reserved, yet nobody arrives. In the booking portal, the space stays blocked for the entire slot.
+            </p>
+            <p class="col-outcome">Dynamic 5% check-in auto-releases the room on no-show.</p>
+          </article>
+
+          <article class="col-item">
+            <h3>Early finish mid-slot</h3>
+            <p class="muted">
+              A study group wraps up after thirty minutes and leaves. The remaining booking time stays needlessly occupied.
+            </p>
+            <p class="col-outcome">Checkout or empty occupancy frees the room immediately.</p>
+          </article>
+
+          <article class="col-item">
+            <h3>Forgotten items at turnover</h3>
+            <p class="muted">
+              Power adapters remain on the desk, backpacks under the table. Without a timely prompt, nobody notices for hours.
+            </p>
+            <p class="col-outcome">Desk depth diff plus one-tap found-item handoff by the next group.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: DYNAMIC CHECK-IN WORKBENCH -->
+    <section class="slide surface-light" data-theme="light" data-title="Dynamic Check-in">
+      <div class="slide-inner">
+        <h2 data-reveal="1">Check-in calculates five percent of booking duration</h2>
+        <div class="split-2">
+          <div style="display:flex; flex-direction:column; gap:18px;" data-reveal="2">
+            <p class="muted">
+              Instead of fixed tiers, the firmware computes exactly 5% of your entered booking duration as the check-in window.
+            </p>
+
+            <div class="duration-control-row">
+              <label class="dur-input-group" for="durInput">
+                <span>Duration</span>
+                <input class="dur-input" id="durInput" type="number" min="1" max="1440" step="1" value="120" inputmode="numeric" />
+                <span>min</span>
+              </label>
+              <div class="segmented" role="tablist" aria-label="Quick booking duration presets" id="durTabs">
+                <button class="seg-option" role="tab" aria-selected="false" data-dur="30" type="button">30 min</button>
+                <button class="seg-option" role="tab" aria-selected="false" data-dur="60" type="button">60 min</button>
+                <button class="seg-option" role="tab" aria-selected="true" data-dur="120" type="button">120 min</button>
+              </div>
+            </div>
+
+            <table class="hairline-table" id="graceTable">
+              <thead>
+                <tr>
+                  <th>Input</th>
+                  <th>Check-in (5%)</th>
+                  <th>Demo Speed</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-dur="30">
+                  <td>30 minutes</td>
+                  <td class="num">1 min 30 s</td>
+                  <td>2 seconds</td>
+                </tr>
+                <tr data-dur="60">
+                  <td>60 minutes</td>
+                  <td class="num">3 minutes</td>
+                  <td>3 seconds</td>
+                </tr>
+                <tr class="row-selected" data-dur="120">
+                  <td>120 minutes</td>
+                  <td class="num">6 minutes</td>
+                  <td>6 seconds</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p class="small-text muted">
+              In-room check-in stops fake remote check-ins: tap the E84 unit (CAPSENSE / SW2) or enter the 6-digit room QR code rotating every 30 s on the display.
+            </p>
+          </div>
+
+          <div class="ring-stage" data-reveal="3">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 180 180">
+                <circle cx="90" cy="90" r="76" stroke="#e4ebf2" stroke-width="10" fill="none" />
+                <circle id="graceRing" cx="90" cy="90" r="76" stroke="#0c6bc9" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="0" style="transition: stroke-dashoffset 220ms linear, stroke 220ms var(--ease);" />
+              </svg>
+              <div class="ring-readout">
+                <span class="ring-digits" id="graceTime">06 s</span>
+                <span class="small-text muted" id="graceState">Waiting for check-in</span>
+              </div>
+            </div>
+            <div class="qr-chip" id="slideQrChip">
+              <svg id="slideQrSvg" class="qr-chip-svg" viewBox="0 0 11 11" role="img" aria-label="Rotating E84 room QR code"></svg>
+              <div>
+                <div class="qr-chip-code" id="slideQrCode">Code 482 917</div>
+                <p class="small-text muted" id="slideQrHint">Rotates every 30 s on the 4.3" display: no remote check-in possible.</p>
+              </div>
+            </div>
+            <p class="small-text muted" id="graceCaption">
+              120 minutes booked (5% = 6 min): Without check-in within 6 seconds at demo speed, the room auto-releases as a no-show.
+            </p>
+            <div class="segmented" role="group" aria-label="Simulate check-in or room event">
+              <button class="seg-option" id="btnGraceCheckin" type="button">CAPSENSE</button>
+              <button class="seg-option" id="btnGraceQr" type="button">QR Code</button>
+              <button class="seg-option" id="btnGraceEarly" type="button">Early Exit</button>
+            </div>
+            <button class="btn-primary" id="btnGraceBook" type="button">Start countdown</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: PHYSICAL MODULARITY & PRIVACY CHOICE -->
+    <section class="slide surface-light" data-theme="light" data-title="Hardware Profiles">
+      <div class="slide-inner">
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px;" data-reveal="1">
+          <h2>The university decides physically about cameras</h2>
+          <div class="segmented" role="tablist" aria-label="Select hardware profile">
+            <button class="seg-option" id="tabStrict" role="tab" aria-selected="true" type="button">No Camera (Default)</button>
+            <button class="seg-option" id="tabAi" role="tab" aria-selected="false" type="button">Camera Module (Opt-in)</button>
+          </div>
+        </div>
+
+        <p class="muted" data-reveal="2">
+          One firmware binary supports both privacy policies. Microphones remain permanently disabled in both profiles.
+        </p>
+
+        <div class="profile-columns" data-reveal="3">
+          <div class="profile-pane" id="paneStrict">
+            <h3>No-camera profile: Physically image-free</h3>
+            <ul class="clean-bullets">
+              <li>No camera module connected: image capture through that hardware path is physically impossible.</li>
+              <li>Desk surface uses an 8×8 depth difference map with zero images and zero personal data.</li>
+              <li>Floor and under-table finds are covered by the next incoming group with one tap on Report Found Item.</li>
+              <li>Each ticket links locally to the last attended slot and skips no-show bookings.</li>
+            </ul>
+          </div>
+
+          <div class="profile-pane inactive" id="paneAi">
+            <h3>Optional camera module: Strict fail-closed</h3>
+            <ul class="clean-bullets">
+              <li>Activates only when the university intentionally attaches and approves the camera module.</li>
+              <li>An expired slot timer or manual checkout tap never triggers image capture by itself.</li>
+              <li>On-device Ethos-U55 inspection runs only after a fresh, independent empty-room signal and verified isolation.</li>
+              <li>Honest boundary: a camera cannot see through desks and transmits zero image bytes over UART or network.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--paper-line); padding-top:14px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px;" class="small-text" data-reveal="4">
+          <strong id="profileSummary">Active profile: No Camera (8×8 desk diff and next-group found handoff)</strong>
+          <span class="muted">Microphones: always off · Media bytes transmitted: 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: 8x8 DESK MATRIX & JUDGE STRESS TEST -->
+    <section class="slide surface-stone" data-theme="light" data-title="8×8 Desk Check">
+      <div class="slide-inner">
+        <h2 data-reveal="1">Known room laptop stays ignored, new charger stands out</h2>
+        <div class="split-2">
+          <div class="tof-stage" data-reveal="2">
+            <div style="width:100%; display:flex; justify-content:space-between; align-items:center;" class="small-text">
+              <strong>8×8 Depth Diff (5-sample median, 12 mm threshold)</strong>
+              <strong id="tofVerdict" style="color:var(--st-alert);">Possible Item</strong>
+            </div>
+            <div class="tof-grid-wrap">
+              <div class="tof-grid" id="tofGrid"></div>
+              <div class="tof-scan"></div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:16px; justify-content:center;" class="small-text muted">
+              <span><strong style="color:var(--st-wait);">Blue:</strong> Room laptop (baseline)</span>
+              <span><strong style="color:var(--st-alert);">Amber:</strong> Added height above 12 mm</span>
+              <span><strong style="color:var(--st-uncertain);">Violet:</strong> Shifted</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:16px;" data-reveal="3">
+            <div class="vertical-tabs" role="tablist" aria-label="Desk scenarios">
+              <button class="vtab" role="tab" aria-selected="true" data-scene="charger" type="button">
+                <strong>Charger left behind</strong>
+                <span class="small-text muted">Room laptop stays unchanged; only two new zones [3,4] and [3,5] flag up.</span>
+              </button>
+              <button class="vtab" role="tab" aria-selected="false" data-scene="clean" type="button">
+                <strong>Pre-existing room laptop only</strong>
+                <span class="small-text muted">Frozen before-meeting baseline ignores existing room hardware.</span>
+              </button>
+              <button class="vtab" role="tab" aria-selected="false" data-scene="nudged" type="button">
+                <strong>Laptop nudged</strong>
+                <span class="small-text muted">Height drops in one zone and appears next to it: uncertain change.</span>
+              </button>
+              <button class="vtab" role="tab" aria-selected="false" data-scene="dropout" type="button">
+                <strong>Sensor dropout below 3 of 5 samples</strong>
+                <span class="small-text muted">Unreliable frames are never falsely reported as a clean desk.</span>
+              </button>
+            </div>
+            <p class="small-text muted" id="tofExplain">
+              Only the two new zones [3,4] and [3,5] are highlighted. The room still becomes free immediately because notices never block bookings.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: NEW INFINEON LIVE LAB SIMULATION SETUP -->
+    <section class="slide surface-dark" data-theme="dark" data-title="Live Lab Setup">
+      <div class="slide-inner">
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px;" data-reveal="1">
+          <h2>Test environment in Infineon Live Lab</h2>
+          <div class="segmented" role="tablist" aria-label="Inspect Live Lab components" id="labTabs">
+            <button class="seg-option" role="tab" aria-selected="true" data-zone="all" type="button">Overview</button>
+            <button class="seg-option" role="tab" aria-selected="false" data-zone="j1" type="button">J1 Flash &amp; Serial</button>
+            <button class="seg-option" role="tab" aria-selected="false" data-zone="display" type="button">4.3" Display &amp; LEDs</button>
+            <button class="seg-option" role="tab" aria-selected="false" data-zone="vision" type="button">J27 Vision Setup</button>
+          </div>
+        </div>
+
+        <div class="livelab-stage" data-reveal="2">
+          <div class="livelab-canvas">
+            <img src="assets/live-lab-setup.png" alt="Infineon Live Lab simulation setup for the PSOC Edge E84 Evaluation Kit" />
+            <div class="lab-spotlight" id="labSpotlight"></div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <h3 id="labHeading">Direct hardware testing without a kit on your desk</h3>
+            <p class="muted" id="labDesc">
+              In Live Lab, the PSOC Edge E84 connects directly to a remote PC running ModusToolbox and DEEPCRAFT Studio, observed by two live cameras and power telemetry.
+            </p>
+            <ul class="clean-bullets" id="labBullets">
+              <li>Ready over J1: build firmware on the lab PC for EPC2 or EPC4, flash the board, and stream NDJSON over serial.</li>
+              <li>Camera-1, Board Controls (J25), and Power Measurement (J24) expose SW2/SW4, user LEDs, and live current draw.</li>
+              <li>Vision Simulation Display plus the 0.3 MP USB camera on J27 enable real frame tests for the optional camera profile.</li>
+            </ul>
+            <p class="small-text muted">
+              The lab speaker and microphone remain unused. Because no external 8×8 ToF sensor is wired, desk depth scenarios run over J1 serial commands.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: INTERACTIVE E84 BOARD TWIN -->
+    <section class="slide surface-light" data-theme="light" data-title="E84 Board Control">
+      <div class="slide-inner">
+        <h2 data-reveal="1">Autonomous firmware running on the Cortex-M33</h2>
+        <div class="split-2">
+          <div class="board-diagram-box" data-reveal="2">
+            <div class="board-diagram-media">
+              <img src="assets/kit_pse84_eval_top_annotated.png" alt="KIT_PSE84_EVAL pinout for SW2, SW4, RGB LED, and KitProg3 UART" />
+              <span class="pin-marker" style="left:12%; top:53%;" title="KitProg3 USB-UART"></span>
+              <span class="pin-marker" style="left:43%; top:65%;" title="PSOC Edge E84 SOM"></span>
+              <span class="pin-marker" style="left:72%; top:76%;" title="SW2, SW4, and RGB LED"></span>
+            </div>
+            <table class="hairline-table">
+              <tbody>
+                <tr>
+                  <th>RGB LED</th>
+                  <td>P16[7], P16[6], P16[5] (Green, Blue, Red, Yellow)</td>
+                </tr>
+                <tr>
+                  <th>Buttons</th>
+                  <td>SW2 on P8[3], SW4 on P8[7] with debounce</td>
+                </tr>
+                <tr>
+                  <th>KitProg3 UART</th>
+                  <td>SCB2 on P6[5]/P6[7], 115200 8N1 NDJSON</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="twin-panel" data-reveal="3">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <div class="status-signal" style="color:var(--paper-ink);">
+                <span class="led-indicator" id="twinLed" style="width:15px; height:15px; background:var(--st-free); box-shadow:0 0 12px var(--st-free);"></span>
+                <span id="twinStateLabel">Free: Green LED</span>
+              </div>
+              <strong class="small-text muted" id="twinClock">Board timer active</strong>
+            </div>
+
+            <p class="small-text muted" id="twinHint">
+              Press SW2 to start a 120-minute demo booking (5% = 6 s check-in). External TICK commands are rejected because the board owns the clock.
+            </p>
+
+            <div class="segmented" role="group" aria-label="Press board buttons">
+              <button class="seg-option" id="btnSw2" type="button">SW2: Book / Check-in / End</button>
+              <button class="seg-option" id="btnSw4" type="button">SW4: Simulate Item / Dismiss</button>
+            </div>
+
+            <div class="telemetry-log" id="uartConsole" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: SYSTEM ARCHITECTURE & BUILD FOOTPRINT -->
+    <section class="slide surface-light" data-theme="light" data-title="Architecture">
+      <div class="slide-inner">
+        <h2 data-reveal="1">One portable C99 core for hardware and web app</h2>
+        <p class="muted" data-reveal="2">
+          The companion web app never computes room state itself. Every state transition runs identically on the E84 or in the desktop C simulator.
+        </p>
+
+        <div class="arch-frame" data-reveal="3">
+          <svg class="arch-svg" viewBox="0 0 1120 205" fill="none">
+            <rect x="16" y="20" width="320" height="165" rx="14" fill="#0b1320" stroke="#008266" stroke-width="2" />
+            <text x="38" y="52" fill="#00c99d" font-family="Inter" font-size="13" font-weight="600">PSOC Edge E84 (Zephyr 4.5, CM33)</text>
+            <text x="38" y="80" fill="#ffffff" font-family="Space Grotesk" font-size="19" font-weight="700">Portable C99 Core</text>
+            <text x="38" y="110" fill="#a4b6ce" font-family="Inter" font-size="14">room_fsm.c · desk_diff.c</text>
+            <text x="38" y="136" fill="#a4b6ce" font-family="Inter" font-size="14">room_board.c · protocol_json.c</text>
+            <text x="38" y="164" fill="#00c99d" font-family="Inter" font-size="13" font-weight="600">Board Clock · SW2/SW4 · RGB</text>
+
+            <path d="M338 102 L486 102" stroke="#008266" stroke-width="2.5" class="flow-line" />
+            <text x="412" y="84" text-anchor="middle" fill="#0b1320" font-family="Inter" font-size="13" font-weight="600">KitProg3 UART</text>
+            <text x="412" y="126" text-anchor="middle" fill="#435368" font-family="Inter" font-size="13">NDJSON · 0 Media</text>
+            <circle r="5" fill="#008266">
+              <animateMotion dur="2.1s" repeatCount="indefinite" path="M338 102 L486 102" />
+            </circle>
+
+            <rect x="488" y="34" width="246" height="136" rx="14" fill="#f6f8fa" stroke="#0c6bc9" stroke-width="2" />
+            <text x="510" y="64" fill="#0c6bc9" font-family="Inter" font-size="13" font-weight="600">Local Bridge</text>
+            <text x="510" y="92" fill="#0b1320" font-family="Space Grotesk" font-size="18" font-weight="700">webapp/bridge.py</text>
+            <text x="510" y="120" fill="#435368" font-family="Inter" font-size="14">E84 serial or room-sim.exe</text>
+            <text x="510" y="146" fill="#008266" font-family="Inter" font-size="13" font-weight="600">127.0.0.1:8765</text>
+
+            <path d="M736 102 L862 102" stroke="#0c6bc9" stroke-width="2.5" class="flow-line" />
+            <text x="799" y="84" text-anchor="middle" fill="#0b1320" font-family="Inter" font-size="13" font-weight="600">HTTP JSON</text>
+            <circle r="5" fill="#0c6bc9">
+              <animateMotion dur="2.1s" begin="0.8s" repeatCount="indefinite" path="M736 102 L862 102" />
+            </circle>
+
+            <rect x="864" y="34" width="240" height="136" rx="14" fill="#f6f8fa" stroke="#d3dce6" stroke-width="2" />
+            <text x="886" y="64" fill="#435368" font-family="Inter" font-size="13" font-weight="600">Companion Web App</text>
+            <text x="886" y="92" fill="#0b1320" font-family="Space Grotesk" font-size="18" font-weight="700">Campus Status View</text>
+            <text x="886" y="120" fill="#435368" font-family="Inter" font-size="14">Countdown &amp; 8×8 Heatmap</text>
+            <text x="886" y="146" fill="#435368" font-family="Inter" font-size="14">QR Check-in &amp; Peer Tickets</text>
+          </svg>
+        </div>
+
+        <div class="metric-row" data-reveal="4">
+          <div class="metric-cell">
+            <div style="display:flex; justify-content:space-between;" class="small-text">
+              <span class="muted">Flash (EPC2 CM33)</span>
+              <strong>43.7 KB (1.85%)</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:14%;"></div></div>
+            <span class="small-text muted">zephyr.signed.hex, 123,097 bytes, MCUboot signed</span>
+          </div>
+
+          <div class="metric-cell">
+            <div style="display:flex; justify-content:space-between;" class="small-text">
+              <span class="muted">RAM usage (SRAM)</span>
+              <strong>11.6 KB (8.60%)</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:22%;"></div></div>
+            <span class="small-text muted">MCUboot 0x400 header and reset vector verified</span>
+          </div>
+
+          <div class="metric-cell">
+            <div style="display:flex; justify-content:space-between;" class="small-text">
+              <span class="muted">Automated tests</span>
+              <strong>10 of 10 passed</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+            <span class="small-text muted">9 C99 simulator tests plus 1 Playwright E2E test</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: HONEST STATUS SPLIT -->
+    <section class="slide surface-stone" data-theme="light" data-title="Honest Status">
+      <div class="slide-inner">
+        <h2 data-reveal="1">Clear split between built firmware and simulation</h2>
+        <p class="muted" data-reveal="2">
+          Every subsystem is labeled honestly so judges can immediately see what runs natively today and what comes next on hardware.
+        </p>
+
+        <div class="profile-columns" data-reveal="3">
+          <div>
+            <h3 style="color:var(--accent);">Built and locally verified</h3>
+            <ul class="clean-bullets">
+              <li>Flashable Zephyr image for EPC2 (PSE846GPS2DBZC4A) with verified MCUboot header and signed HEX output.</li>
+              <li>ModusToolbox build path in firmware/build_e84.py for both EPC2 and EPC4 on the Live Lab PC.</li>
+              <li>Autonomous board clock, debounced SW2/SW4 buttons, rotating 6-digit QR tokens, RGB LEDs, and KitProg3 UART.</li>
+              <li>Portable C99 core, local bridge, and web dashboard passing all 10 automated tests.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 style="color:var(--st-alert);">Simulated or next hardware step</h3>
+            <ul class="clean-bullets">
+              <li>Live Lab flash pending: verify EPC2 silicon and enable SW6 before flashing (never flash EPC2 HEX onto EPC4).</li>
+              <li>8×8 ToF sensor (VL53L5CX over I2C), occupancy, and BLE proximity run in SIM_MODE.</li>
+              <li>4.3-inch MIPI-DSI display rendering and CAPSENSE slider follow the baseline board flash.</li>
+              <li>Ethos-U55 empty-room inference activates only after verified empty-room sensing and hardware isolation.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: 60-SECOND PITCH SEQUENCE -->
+    <section class="slide surface-dark" data-theme="dark" data-title="60-Second Demo">
+      <div class="slide-inner">
+        <h2 data-reveal="1">Four steps for a sixty-second live demo</h2>
+        <p class="muted" data-reveal="2">
+          Ready to run through the local companion web app or directly on the flashed E84 board in Infineon Live Lab.
+        </p>
+
+        <div class="sequence-grid" id="pitchSeq" data-reveal="3">
+          <button class="seq-step" role="tab" aria-selected="true" data-step="0" type="button">
+            <span class="seq-time">1. 0:00 to 0:15</span>
+            <h3>Release a ghost booking</h3>
+            <p class="small-text muted">Book a 120-minute slot and wait 6 seconds (5%). The LED switches from Blue to Green and frees the room automatically.</p>
+          </button>
+
+          <button class="seq-step" role="tab" aria-selected="false" data-step="1" type="button">
+            <span class="seq-time">2. 0:15 to 0:30</span>
+            <h3>In-room check-in &amp; desk check</h3>
+            <p class="small-text muted">Confirm via rotating QR code or CAPSENSE, then leave a charger behind. The room laptop stays ignored; only [3,4] and [3,5] alert.</p>
+          </button>
+
+          <button class="seq-step" role="tab" aria-selected="false" data-step="2" type="button">
+            <span class="seq-time">3. 0:30 to 0:45</span>
+            <h3>Floor find without a camera</h3>
+            <p class="small-text muted">The next group reports a forgotten item with one click. The local ticket links to the last attended slot.</p>
+          </button>
+
+          <button class="seq-step" role="tab" aria-selected="false" data-step="3" type="button">
+            <span class="seq-time">4. 0:45 to 1:00</span>
+            <h3>Campus camera choice</h3>
+            <p class="small-text muted">Switching to the optional camera profile demonstrates strict fail-closed rules while microphones stay permanently off.</p>
+          </button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;" data-reveal="4">
+          <p class="small-text muted">
+            Artifacts: .build\zephyr-e84\zephyr\zephyr.signed.hex · webapp\bridge.py · PROJECT_PLAN.md
+          </p>
+          <button class="btn-primary" id="replayBtn" type="button">Replay from start</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM PROGRESS BAR -->
+  <footer class="bottom-bar theme-dark" id="bottomBar">
+    <span class="small-text" id="slideTitleBar">Overview</span>
+    <div class="rail" id="rail" aria-label="Select slide"></div>
+    <div class="pager-group">
+      <button class="pager-btn" id="prevBtn" type="button">Back</button>
+      <button class="pager-btn" id="nextBtn" type="button">Next</button>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll(".slide")];
+      const topNav = document.getElementById("topNav");
+      const bottomBar = document.getElementById("bottomBar");
+      const rail = document.getElementById("rail");
+      const slideCounter = document.getElementById("slideCounter");
+      const slideTitleBar = document.getElementById("slideTitleBar");
+      const autoPlayBtn = document.getElementById("autoPlayBtn");
+      const navLinks = [...document.querySelectorAll(".nav-link")];
+
+      let current = 0;
+      let autoPlaying = false;
+      let autoStart = 0;
+      let autoRaf = null;
+      const AUTO_MS = 8500;
+
+      slides.forEach((s, i) => {
+        const dot = document.createElement("button");
+        dot.className = "rail-dot";
+        dot.type = "button";
+        dot.title = s.dataset.title || `Slide ${i + 1}`;
+        dot.addEventListener("click", () => goTo(i));
+        rail.appendChild(dot);
+      });
+      const railDots = [...rail.children];
+
+      function syncChrome() {
+        const theme = slides[current].dataset.theme === "dark" ? "theme-dark" : "theme-light";
+        topNav.className = "top-nav " + theme + (current > 0 && theme === "theme-dark" ? " nav-separated" : "");
+        bottomBar.className = "bottom-bar " + theme;
+        slideCounter.textContent = `${current + 1} / ${slides.length}`;
+        slideTitleBar.textContent = slides[current].dataset.title || "";
+
+        railDots.forEach((dot, i) => {
+          dot.classList.toggle("done", i < current);
+          dot.classList.toggle("active", i === current);
+          dot.style.setProperty("--auto-p", i === current && autoPlaying ? "0" : "1");
+        });
+
+        let activeNav = 0;
+        navLinks.forEach((btn, idx) => {
+          const jump = Number(btn.dataset.jump);
+          if (current >= jump) activeNav = idx;
+        });
+        navLinks.forEach((btn, idx) => btn.classList.toggle("active", idx === activeNav));
+      }
+
+      function goTo(index) {
+        const next = (index + slides.length) % slides.length;
+        if (next === current) return;
+        const forward = next > current;
+        slides[current].classList.remove("active");
+        slides[current].classList.toggle("prev-out", forward);
+        slides[next].classList.remove("prev-out");
+        slides[next].scrollTop = 0;
+        current = next;
+        slides[current].classList.add("active");
+        syncChrome();
+        if (autoPlaying) autoStart = performance.now();
+      }
+
+      function stepAuto(now) {
+        if (!autoPlaying) return;
+        const p = Math.min(1, (now - autoStart) / AUTO_MS);
+        railDots[current].style.setProperty("--auto-p", String(p));
+        if (p >= 1) goTo(current + 1);
+        autoRaf = requestAnimationFrame(stepAuto);
+      }
+
+      function toggleAuto() {
+        autoPlaying = !autoPlaying;
+        autoPlayBtn.setAttribute("aria-pressed", String(autoPlaying));
+        autoPlayBtn.textContent = autoPlaying ? "Pause" : "Auto-Play";
+        if (autoPlaying) {
+          autoStart = performance.now();
+          autoRaf = requestAnimationFrame(stepAuto);
+        } else {
+          cancelAnimationFrame(autoRaf);
+          syncChrome();
+        }
+      }
+
+      document.getElementById("brandHome").addEventListener("click", () => goTo(0));
+      document.getElementById("startDeckBtn").addEventListener("click", () => goTo(1));
+      document.getElementById("replayBtn").addEventListener("click", () => goTo(0));
+      document.getElementById("prevBtn").addEventListener("click", () => goTo(current - 1));
+      document.getElementById("nextBtn").addEventListener("click", () => goTo(current + 1));
+      autoPlayBtn.addEventListener("click", toggleAuto);
+      navLinks.forEach((btn) => btn.addEventListener("click", () => goTo(Number(btn.dataset.jump))));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); goTo(current + 1); }
+        else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goTo(current - 1); }
+        else if (e.key === "Home") goTo(0);
+        else if (e.key === "End") goTo(slides.length - 1);
+        else if (e.key.toLowerCase() === "a") toggleAuto();
+      });
+
+      let touchStartX = null;
+      document.getElementById("deck").addEventListener("touchstart", (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
+      document.getElementById("deck").addEventListener("touchend", (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 48) goTo(current + (dx < 0 ? 1 : -1));
+        touchStartX = null;
+      }, { passive: true });
+
+      syncChrome();
+
+      /* HERO LIVE STATUS ROTATION */
+      const heroLed = document.getElementById("heroLed");
+      const heroStatusText = document.getElementById("heroStatusText");
+      const heroCycle = [
+        { color: "var(--st-free)", text: "Room 2B: Free, camera-free profile" },
+        { color: "var(--st-wait)", text: "Room 2B: Waiting for check-in (5% of duration)" },
+        { color: "var(--st-active)", text: "Room 2B: Active, 8×8 desk baseline frozen" },
+        { color: "var(--st-alert)", text: "Room 2B: Free, possible item in [3,4] and [3,5]" }
+      ];
+      let heroStep = 0;
+      setInterval(() => {
+        heroStep = (heroStep + 1) % heroCycle.length;
+        heroLed.style.background = heroCycle[heroStep].color;
+        heroLed.style.boxShadow = `0 0 12px ${heroCycle[heroStep].color}`;
+        heroStatusText.textContent = heroCycle[heroStep].text;
+      }, 3400);
+
+      /* SLIDE 3: DYNAMIC 5% CHECK-IN COUNTDOWN */
+      const durInput = document.getElementById("durInput");
+      const durTabs = [...document.querySelectorAll("#durTabs .seg-option")];
+      const graceRows = [...document.querySelectorAll("#graceTable tbody tr")];
+      const graceRing = document.getElementById("graceRing");
+      const graceTime = document.getElementById("graceTime");
+      const graceState = document.getElementById("graceState");
+      const graceCaption = document.getElementById("graceCaption");
+      const slideQrSvg = document.getElementById("slideQrSvg");
+      const slideQrCode = document.getElementById("slideQrCode");
+      const slideQrHint = document.getElementById("slideQrHint");
+      const CIRC = 2 * Math.PI * 76;
+
+      let durMin = 120, graceSec = 6, remainSec = 6, mode = "WAITING", checkinVia = "", timerId = null;
+      let slideTokenSeed = 0x5A3C19E7;
+      let slideToken = "482917";
+
+      function nextSlideToken() {
+        slideTokenSeed = (Math.imul(slideTokenSeed, 1664525) + 1013904223) >>> 0;
+        const num = 100000 + (slideTokenSeed % 900000);
+        slideToken = String(num);
+        drawSlideQr(slideToken);
+      }
+
+      function drawSlideQr(token) {
+        slideQrSvg.replaceChildren();
+        const ns = "http://www.w3.org/2000/svg";
+        const cell = (x, y) => {
+          const r = document.createElementNS(ns, "rect");
+          r.setAttribute("x", String(x));
+          r.setAttribute("y", String(y));
+          r.setAttribute("width", "1");
+          r.setAttribute("height", "1");
+          slideQrSvg.appendChild(r);
+        };
+        const finder = (ox, oy) => {
+          for (let dy = 0; dy < 3; dy++)
+            for (let dx = 0; dx < 3; dx++)
+              if (dx === 0 || dy === 0 || dx === 2 || dy === 2 || (dx === 1 && dy === 1))
+                cell(ox + dx, oy + dy);
+        };
+        finder(0, 0); finder(8, 0); finder(0, 8);
+        let s = Number(token) || 482917;
+        for (let y = 0; y < 11; y++) {
+          for (let x = 0; x < 11; x++) {
+            if ((x < 4 && y < 4) || (x > 6 && y < 4) || (x < 4 && y > 6)) continue;
+            s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+            if ((s >>> 24) & 1) cell(x, y);
+          }
+        }
+      }
+
+      function formatRealGrace(minutes) {
+        const totalSec = minutes * 3;
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        if (m && s) return `${m} min ${s} s`;
+        if (m) return `${m} min`;
+        return `${s} s`;
+      }
+
+      function computeDemoGraceSec(minutes) {
+        return Math.max(1, Math.ceil((minutes * 5) / 100));
+      }
+
+      function renderGrace() {
+        const frac = graceSec > 0 ? Math.max(0, remainSec / graceSec) : 0;
+        graceRing.style.strokeDashoffset = String(CIRC * (1 - frac));
+        if (mode === "WAITING") {
+          graceRing.style.stroke = "#0c6bc9";
+          graceTime.textContent = `${String(remainSec).padStart(2, "0")} s`;
+          graceState.textContent = "Waiting for check-in";
+          slideQrCode.textContent = `Code ${slideToken.slice(0, 3)} ${slideToken.slice(3)}`;
+          slideQrHint.textContent = "Rotates every 30 s on the 4.3\" display: no remote check-in possible.";
+          graceCaption.textContent = `${durMin} minutes booked (5% = ${formatRealGrace(durMin)}): Without check-in within ${graceSec} seconds at demo speed, the room auto-releases as a no-show.`;
+        } else if (mode === "NO_SHOW") {
+          graceRing.style.stroke = "#008a6b";
+          graceRing.style.strokeDashoffset = "0";
+          graceTime.textContent = "Free";
+          graceState.textContent = "Released: No-Show";
+          slideQrCode.textContent = "Code expired";
+          slideQrHint.textContent = "On no-show, the room code is immediately invalidated.";
+          graceCaption.textContent = "Nobody checked in. The E84 automatically released the room back to available.";
+        } else if (mode === "ACTIVE") {
+          graceRing.style.stroke = "#d63a2f";
+          graceRing.style.strokeDashoffset = "0";
+          graceTime.textContent = "Active";
+          graceState.textContent = checkinVia === "QR_TOKEN" ? "Confirmed via QR" : "Confirmed via CAPSENSE";
+          slideQrCode.textContent = checkinVia === "QR_TOKEN" ? `QR ${slideToken.slice(0, 3)} ${slideToken.slice(3)} OK` : "Board tap OK";
+          slideQrHint.textContent = "One-time code consumed; 8×8 desk baseline is now frozen.";
+          graceCaption.textContent = checkinVia === "QR_TOKEN"
+            ? "Check-in confirmed using the rotating room QR code. Physical presence in the room is verified."
+            : "Check-in confirmed right on the desk unit (CAPSENSE / SW2). The 8×8 desk baseline is frozen.";
+        } else {
+          graceRing.style.stroke = "#008a6b";
+          graceRing.style.strokeDashoffset = "0";
+          graceTime.textContent = "Free";
+          graceState.textContent = "Released: Early Exit";
+          slideQrCode.textContent = "Room free";
+          slideQrHint.textContent = "A fresh room code is generated only when the next booking starts.";
+          graceCaption.textContent = "The group finished early. The room is available for other students right away.";
+        }
+      }
+
+      function applyDuration(minutes, autoStart) {
+        durMin = Math.max(1, Math.min(1440, Math.round(minutes)));
+        graceSec = computeDemoGraceSec(durMin);
+        durTabs.forEach((t) => t.setAttribute("aria-selected", String(Number(t.dataset.dur) === durMin)));
+        graceRows.forEach((r) => r.classList.toggle("row-selected", Number(r.dataset.dur) === durMin));
+        nextSlideToken();
+        if (autoStart) {
+          startCountdown();
+        } else {
+          clearInterval(timerId);
+          remainSec = graceSec;
+          mode = "WAITING";
+          renderGrace();
+        }
+      }
+
+      function startCountdown() {
+        clearInterval(timerId);
+        nextSlideToken();
+        remainSec = graceSec;
+        mode = "WAITING";
+        renderGrace();
+        timerId = setInterval(() => {
+          if (mode !== "WAITING") return;
+          remainSec -= 1;
+          if (remainSec <= 0) {
+            remainSec = 0;
+            mode = "NO_SHOW";
+            clearInterval(timerId);
+          }
+          renderGrace();
+        }, 1000);
+      }
+
+      durInput.addEventListener("input", () => {
+        const val = Number(durInput.value);
+        if (Number.isInteger(val) && val >= 1 && val <= 1440) applyDuration(val, false);
+      });
+
+      durTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const val = Number(tab.dataset.dur);
+          durInput.value = String(val);
+          applyDuration(val, true);
+        });
+      });
+
+      document.getElementById("btnGraceBook").addEventListener("click", startCountdown);
+      document.getElementById("btnGraceCheckin").addEventListener("click", () => { clearInterval(timerId); checkinVia = "CAPSENSE"; mode = "ACTIVE"; renderGrace(); });
+      document.getElementById("btnGraceQr").addEventListener("click", () => { clearInterval(timerId); checkinVia = "QR_TOKEN"; mode = "ACTIVE"; renderGrace(); });
+      document.getElementById("btnGraceEarly").addEventListener("click", () => { clearInterval(timerId); mode = "EARLY"; renderGrace(); });
+      drawSlideQr(slideToken);
+      renderGrace();
+
+      /* SLIDE 4: HARDWARE PROFILE SWITCH */
+      const tabStrict = document.getElementById("tabStrict");
+      const tabAi = document.getElementById("tabAi");
+      const paneStrict = document.getElementById("paneStrict");
+      const paneAi = document.getElementById("paneAi");
+      const profileSummary = document.getElementById("profileSummary");
+
+      function selectProfile(strict) {
+        tabStrict.setAttribute("aria-selected", String(strict));
+        tabAi.setAttribute("aria-selected", String(!strict));
+        paneStrict.classList.toggle("inactive", !strict);
+        paneAi.classList.toggle("inactive", strict);
+        profileSummary.textContent = strict
+          ? "Active profile: No Camera (8×8 desk diff and next-group found handoff)"
+          : "Active profile: Optional Camera Module (Ethos-U55 only after an independent empty-room signal)";
+      }
+
+      tabStrict.addEventListener("click", () => selectProfile(true));
+      tabAi.addEventListener("click", () => selectProfile(false));
+
+      /* SLIDE 5: INTERACTIVE 8x8 DEPTH MATRIX */
+      const tofGrid = document.getElementById("tofGrid");
+      const tofVerdict = document.getElementById("tofVerdict");
+      const tofExplain = document.getElementById("tofExplain");
+      const vtabs = [...document.querySelectorAll(".vtab")];
+      const baseSet = new Set(["1,1", "1,2", "2,1", "2,2"]);
+      const itemSet = new Set(["3,4", "3,5"]);
+      const moveSet = new Set(["1,1", "1,3", "2,1", "2,3"]);
+      const dropSet = new Set(["4,2", "4,3", "5,2", "5,3"]);
+
+      const cells = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const el = document.createElement("div");
+          el.className = "tof-cell";
+          el.dataset.k = `${r},${c}`;
+          tofGrid.appendChild(el);
+          cells.push(el);
+        }
+      }
+
+      const sceneCopy = {
+        charger: {
+          label: "Possible Item",
+          color: "var(--st-alert)",
+          desc: "Only the two new zones [3,4] and [3,5] are highlighted. The room still becomes free immediately because notices never block bookings."
+        },
+        clean: {
+          label: "Clear",
+          color: "var(--st-free)",
+          desc: "All 64 zones stay within the 12 mm tolerance. The pre-existing room laptop does not trigger a false alert."
+        },
+        nudged: {
+          label: "Uncertain Change",
+          color: "var(--st-uncertain)",
+          desc: "Height disappeared in one zone and appeared next to it. The firmware reports an uncertain change instead of guessing."
+        },
+        dropout: {
+          label: "Sensor Uncertain",
+          color: "var(--st-active)",
+          desc: "Fewer than three of five samples are valid. Incomplete sensor data is never reported as a clean desk."
+        }
+      };
+
+      function renderTof(scene) {
+        cells.forEach((cell) => {
+          const k = cell.dataset.k;
+          cell.className = "tof-cell";
+          cell.textContent = "";
+          if (scene === "charger") {
+            if (baseSet.has(k)) { cell.classList.add("base"); cell.textContent = "L"; }
+            if (itemSet.has(k)) { cell.classList.add("item"); cell.textContent = "+"; }
+          } else if (scene === "clean") {
+            if (baseSet.has(k)) { cell.classList.add("base"); cell.textContent = "L"; }
+          } else if (scene === "nudged") {
+            if (moveSet.has(k)) { cell.classList.add("uncertain"); cell.textContent = "?"; }
+            else if (baseSet.has(k)) { cell.classList.add("base"); cell.textContent = "L"; }
+          } else {
+            if (baseSet.has(k)) { cell.classList.add("base"); cell.textContent = "L"; }
+            if (dropSet.has(k)) { cell.classList.add("dropout"); cell.textContent = "!"; }
+          }
+        });
+        const info = sceneCopy[scene];
+        tofVerdict.textContent = info.label;
+        tofVerdict.style.color = info.color;
+        tofExplain.textContent = info.desc;
+      }
+
+      vtabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          vtabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          renderTof(tab.dataset.scene);
+        });
+      });
+      renderTof("charger");
+
+      /* SLIDE 6: LIVE LAB INTERACTIVE SPOTLIGHT */
+      const labTabs = [...document.querySelectorAll("#labTabs .seg-option")];
+      const labSpotlight = document.getElementById("labSpotlight");
+      const labHeading = document.getElementById("labHeading");
+      const labDesc = document.getElementById("labDesc");
+      const labBullets = document.getElementById("labBullets");
+
+      const labZones = {
+        all: {
+          rect: null,
+          heading: "Direct hardware testing without a kit on your desk",
+          desc: "In Live Lab, the PSOC Edge E84 connects directly to a remote PC running ModusToolbox and DEEPCRAFT Studio, observed by two live cameras and power telemetry.",
+          bullets: [
+            "Ready over J1: build firmware on the lab PC for EPC2 or EPC4, flash the board, and stream NDJSON over serial.",
+            "Camera-1, Board Controls (J25), and Power Measurement (J24) expose SW2/SW4, user LEDs, and live current draw.",
+            "Vision Simulation Display plus the 0.3 MP USB camera on J27 enable real frame tests for the optional camera profile."
+          ]
+        },
+        j1: {
+          rect: { left: "7%", top: "24%", width: "45%", height: "23%" },
+          heading: "ModusToolbox PC and KitProg3 connection (J1)",
+          desc: "The lab PC programs and debugs the E84 directly over J1 while streaming the 115200-baud NDJSON serial console.",
+          bullets: [
+            "Flash our Zephyr image zephyr.signed.hex directly (EPC2 only) or build firmware/e84 in ModusToolbox for EPC2 and EPC4.",
+            "Send BOOK, CHECKIN, END, and SIM_EVENT commands right through the serial console.",
+            "No extra cable needed: power, programming, and serial telemetry all run through J1."
+          ]
+        },
+        display: {
+          rect: { left: "50%", top: "36%", width: "40%", height: "27%" },
+          heading: "4.3-inch EVK display, user LEDs, and power telemetry",
+          desc: "Camera-1 watches the board and user LEDs while Camera-2 focuses directly on the kit's 4.3-inch MIPI-DSI touchscreen.",
+          bullets: [
+            "Visible immediately: onboard LED transitions during booking, check-in, and forgotten-item alerts.",
+            "Board Controls (J25) toggle buttons and reset remotely; J24 measures live board power consumption.",
+            "Next integration step: render room status, countdown, and rotating QR check-in codes natively on the 4.3-inch display."
+          ]
+        },
+        vision: {
+          rect: { left: "7%", top: "48%", width: "29%", height: "23%" },
+          heading: "Vision Simulation Display and 0.3 MP USB camera (J27)",
+          desc: "Through host USB port J27, a live USB camera looks at a dedicated display for repeatable visual test scenes.",
+          bullets: [
+            "Displays controlled scenes such as an empty room, a room laptop, and a backpack left on the floor.",
+            "Ideal for validating the optional empty-room AI profile with DEEPCRAFT Studio and Ethos-U55.",
+            "Completely bypassed whenever the strict camera-free profile is active."
+          ]
+        }
+      };
+
+      function selectLabZone(key) {
+        const z = labZones[key];
+        labHeading.textContent = z.heading;
+        labDesc.textContent = z.desc;
+        labBullets.innerHTML = z.bullets.map((b) => `<li>${b}</li>`).join("");
+        if (!z.rect) {
+          labSpotlight.classList.remove("visible");
+        } else {
+          labSpotlight.style.left = z.rect.left;
+          labSpotlight.style.top = z.rect.top;
+          labSpotlight.style.width = z.rect.width;
+          labSpotlight.style.height = z.rect.height;
+          labSpotlight.classList.add("visible");
+        }
+      }
+
+      labTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          labTabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          selectLabZone(tab.dataset.zone);
+        });
+      });
+
+      /* SLIDE 7: INTERACTIVE E84 HARDWARE TWIN */
+      const twinLed = document.getElementById("twinLed");
+      const twinStateLabel = document.getElementById("twinStateLabel");
+      const twinClock = document.getElementById("twinClock");
+      const twinHint = document.getElementById("twinHint");
+      const uartConsole = document.getElementById("uartConsole");
+
+      let tState = "FREE", tAlert = false, tSec = 0, tTimer = null, tToken = "718245";
+
+      function writeLog(obj) {
+        const row = document.createElement("div");
+        row.textContent = JSON.stringify(obj);
+        uartConsole.appendChild(row);
+        while (uartConsole.children.length > 6) uartConsole.removeChild(uartConsole.firstChild);
+        uartConsole.scrollTop = uartConsole.scrollHeight;
+      }
+
+      function renderTwin() {
+        if (tState === "ACTIVE") {
+          twinLed.style.background = "var(--st-active)";
+          twinLed.style.boxShadow = "0 0 12px var(--st-active)";
+          twinStateLabel.textContent = "Active: Red LED";
+          twinClock.textContent = "Session running";
+          twinHint.textContent = "Press SW2 for a clean checkout, or SW4 to simulate a charger left on the desk.";
+        } else if (tState === "WAITING") {
+          twinLed.style.background = "var(--st-wait)";
+          twinLed.style.boxShadow = "0 0 12px var(--st-wait)";
+          twinStateLabel.textContent = "Waiting for check-in: Blue LED";
+          twinClock.textContent = `Time left: ${tSec} s · Code ${tToken}`;
+          twinHint.textContent = "Press SW2 (CAPSENSE) within 6 seconds or confirm via QR code, otherwise the board clock releases the room.";
+        } else if (tAlert) {
+          twinLed.style.background = "var(--st-alert)";
+          twinLed.style.boxShadow = "0 0 12px var(--st-alert)";
+          twinStateLabel.textContent = "Free with notice: Yellow LED";
+          twinClock.textContent = "Possible item";
+          twinHint.textContent = "Zones [3,4] and [3,5] flagged. Press SW4 to acknowledge and clear the notice.";
+        } else {
+          twinLed.style.background = "var(--st-free)";
+          twinLed.style.boxShadow = "0 0 12px var(--st-free)";
+          twinStateLabel.textContent = "Free: Green LED";
+          twinClock.textContent = "Board timer active";
+          twinHint.textContent = "Press SW2 to start a 120-minute demo booking (5% = 6 s check-in).";
+        }
+      }
+
+      document.getElementById("btnSw2").addEventListener("click", () => {
+        if (tState === "FREE") {
+          tState = "WAITING";
+          tAlert = false;
+          tSec = 6;
+          tToken = String(100000 + Math.floor(Math.random() * 900000));
+          writeLog({ ok: true, state: "RESERVED_WAITING", grace_remaining_sec: 6, checkin_token: tToken, hw_mode: "PRIVACY_STRICT" });
+          clearInterval(tTimer);
+          tTimer = setInterval(() => {
+            tSec -= 1;
+            if (tSec <= 0) {
+              clearInterval(tTimer);
+              tState = "FREE";
+              writeLog({ ok: true, state: "FREE", last_release: "NO_SHOW", checkin_token: null });
+            }
+            renderTwin();
+          }, 1000);
+        } else if (tState === "WAITING") {
+          clearInterval(tTimer);
+          tState = "ACTIVE";
+          writeLog({ ok: true, state: "ACTIVE", checkin_method: "CAPSENSE", checkin_token: null, media_bytes_sent: 0 });
+        } else {
+          tState = "FREE";
+          tAlert = false;
+          writeLog({ ok: true, state: "FREE", last_release: "EARLY_FINISH", diff_status: "CLEAR" });
+        }
+        renderTwin();
+      });
+
+      document.getElementById("btnSw4").addEventListener("click", () => {
+        if (tState === "ACTIVE") {
+          tState = "FREE";
+          tAlert = true;
+          writeLog({ ok: true, state: "FREE", diff_status: "POSSIBLE_ITEM", changed_zones: [[3, 4], [3, 5]] });
+        } else if (tAlert) {
+          tAlert = false;
+          writeLog({ ok: true, state: "FREE", diff_status: "ACKNOWLEDGED" });
+        } else {
+          writeLog({ ok: false, error: "NO_ALERT" });
+        }
+        renderTwin();
+      });
+
+      writeLog({ ok: true, room: "2B", state: "FREE", hw_mode: "PRIVACY_STRICT", board_clock: true, mic: "OFF" });
+      renderTwin();
+
+      /* SLIDE 10: 60-SECOND PITCH SEQUENCE */
+      const seqSteps = [...document.querySelectorAll("#pitchSeq .seq-step")];
+      let seqIdx = 0;
+      seqSteps.forEach((step, idx) => {
+        step.addEventListener("click", () => {
+          seqIdx = idx;
+          seqSteps.forEach((s, j) => s.setAttribute("aria-selected", String(j === seqIdx)));
+        });
+      });
+      setInterval(() => {
+        if (current !== slides.length - 1) return;
+        seqIdx = (seqIdx + 1) % seqSteps.length;
+        seqSteps.forEach((s, j) => s.setAttribute("aria-selected", String(j === seqIdx)));
+      }, 3600);
+    })();
+  </script>
+</body>
+</html>

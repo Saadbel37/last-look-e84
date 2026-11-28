@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Last Look · Campus Room Assistant</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <p class="eyebrow">Campus Compile / Infineon E84</p>
+    <p class="badge" id="source">Connecting</p>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Room 2B · Smart Campus Room Assistant</p>
+        <h1 id="title">Last Look<span>.</span></h1>
+        <p class="intro">Find open study rooms faster. Catch forgotten belongings earlier.</p>
+      </div>
+      <div class="status">
+        <p class="eyebrow">Room status</p>
+        <p id="room-state" role="status">Loading</p>
+        <p id="release-note" class="muted"></p>
+        <p id="timer-label" class="muted">Countdown</p>
+        <p id="timer" role="timer" aria-labelledby="timer-label">–:–</p>
+      </div>
+    </section>
+    <p id="error" role="alert" hidden></p>
+
+    <div class="cards">
+      <section class="card" aria-labelledby="booking-title">
+        <p class="eyebrow">01 / Arrive</p>
+        <h2 id="booking-title">Book &amp; check in</h2>
+        <p>Without check-in, the room automatically frees up after 5% of the booked duration.</p>
+        <label for="duration">Booking duration (minutes)</label>
+        <div class="duration-row">
+          <input type="number" id="duration" min="1" max="1440" step="1" value="120" inputmode="numeric">
+          <div class="presets" role="group" aria-label="Quick duration presets in minutes">
+            <button type="button" class="preset" data-minutes="30">30</button>
+            <button type="button" class="preset" data-minutes="60">60</button>
+            <button type="button" class="preset" data-minutes="120">120</button>
+          </div>
+        </div>
+        <p id="checkin-preview" class="muted" role="status">Check-in window (5%): 6 min · Demo: 6 sec</p>
+        <label class="checkbox"><input type="checkbox" id="demo-speed" checked> Demo speed: 1 min = 1 sec</label>
+        <div class="actions">
+          <button type="button" class="primary" id="book" disabled>Book room</button>
+          <button type="button" id="check-in" disabled>Check in (CAPSENSE)</button>
+        </div>
+        <div id="qr-panel" class="qr-panel" hidden>
+          <div class="qr-header">
+            <svg id="qr-matrix" class="qr-matrix" viewBox="0 0 11 11" role="img" aria-label="Dynamic E84 room QR code"></svg>
+            <div>
+              <p class="eyebrow">4.3" Display · Anti-Fake Check-In</p>
+              <p class="qr-code-line">Room code: <strong id="qr-code">------</strong></p>
+              <p class="muted">Rotates every 30 s on the desk display. Enter the code or tap CAPSENSE on the board.</p>
+            </div>
+          </div>
+          <div class="qr-verify-row">
+            <label for="qr-token" class="sr-only">Confirm room code</label>
+            <input type="text" id="qr-token" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit room code">
+            <button type="button" id="check-in-qr" disabled>Confirm with QR</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="checkout-title">
+        <p class="eyebrow">02 / Leave</p>
+        <h2 id="checkout-title">Check out</h2>
+        <p>Finished early? Checking out releases the room right away. A forgotten-item alert never blocks the next booking.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="end" disabled>Check out manually</button>
+          <button type="button" id="early" disabled>Room is empty (Demo)</button>
+          <button type="button" id="charger" disabled>Leave charger behind</button>
+          <button type="button" id="moved" disabled>Laptop nudged</button>
+          <button type="button" id="backpack" disabled hidden>Leave backpack on floor</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="desk-title">
+        <p class="eyebrow">03 / Last Look</p>
+        <h2 id="desk-title">Forgotten-item check</h2>
+        <p id="desk-note" role="status">No check yet.</p>
+        <div id="grid-panel">
+          <div id="grid" role="img" aria-label="Desk grid with 64 zones"></div>
+          <p class="legend"><span aria-hidden="true"></span> Highlighted: possible change</p>
+        </div>
+        <div class="actions">
+          <button type="button" id="pickup" disabled>Picked up (Demo)</button>
+          <button type="button" id="dismiss" disabled>Acknowledge notice</button>
+        </div>
+      </section>
+
+      <section class="card detail" aria-labelledby="handoff-title">
+        <p class="eyebrow">04 / Handoff</p>
+        <h2 id="handoff-title">Next group helps</h2>
+        <p>Without a camera, the desk sensor cannot see under the table. The next group can report items found on the floor.</p>
+        <p id="ticket" class="ticket" role="status">No open found-item report.</p>
+        <div class="actions">
+          <button type="button" id="report" disabled>Report found item</button>
+          <button type="button" id="claim" disabled>Mark as claimed</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card privacy" aria-labelledby="privacy-title">
+      <div>
+        <p class="eyebrow">Simulator only</p>
+        <h2 id="privacy-title">Hardware mode</h2>
+        <p id="mode" role="status">Loading mode.</p>
+        <p>No microphone. No real camera. Zero audio or image data.</p>
+      </div>
+      <button type="button" id="module" disabled>Connect virtual camera</button>
+    </section>
+  </main>
+  <footer>Sensor readings, occupancy, and AI results are simulated. Not connected to a live university booking system.</footer>
+</body>
+</html>
