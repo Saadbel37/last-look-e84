@@ -64,6 +64,7 @@ static void sync_booking_clock(RoomState previous, uint32_t now)
 
 void room_board_step(uint32_t now, bool advance, bool find)
 {
+    room.hw.uptime_sec = now / 1000u;
     uint32_t elapsed = (uint32_t)(now - last_second) / 1000u;
     if (elapsed) {
         room_tick(&room, elapsed);
@@ -76,6 +77,16 @@ void room_board_step(uint32_t now, bool advance, bool find)
     if (button_pressed(&find_button, find, now))
         demo_find_or_acknowledge();
     sync_booking_clock(previous, now);
+}
+
+RoomHardware *room_board_hardware(void)
+{
+    return &room.hw;
+}
+
+void room_board_seed_entropy(uint32_t entropy)
+{
+    room_seed_entropy(&room, entropy);
 }
 
 unsigned room_board_leds(void)

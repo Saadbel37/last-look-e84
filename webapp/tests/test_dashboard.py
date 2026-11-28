@@ -1,3 +1,5 @@
+import io
+import json
 import os
 from pathlib import Path
 import re
@@ -9,6 +11,40 @@ from playwright.sync_api import expect, sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "webapp"))
+import bridge  # noqa: E402
+
+
+class _FakeWriter:
+    def __init__(self):
+        self.written = []
+
+    def write(self, data):
+        self.written.append(data)
+
+    def flush(self):
+        pass
+
+
+class BridgeSerialTests(unittest.TestCase):
+    def test_serial_bridge_skips_boot_banners_and_tags_port(self):
+        payload = json.dumps({
+            "ok": True, "simulation": True, "state": "FREE", "hw_mode": "PRIVACY_STRICT",
+            "hardware": {"on_board": True, "trng": True, "imu": True},
+        }).encode("ascii") + b"\r\n"
+        reader = io.BytesIO(
+            b"*** Booting Zephyr OS build v4.5.0 ***\r\n"
+            b"[00:00:00.012,000] <inf> last_look: ready\r\n"
+            + payload
+        )
+        writer = _FakeWriter()
+        link = bridge.Bridge(reader, writer, "uart", port_name="COM7")
+        reply = link.request()
+        self.assertTrue(reply["ok"])
+        self.assertEqual(reply["transport"], "uart")
+        self.assertEqual(reply["serial_port"], "COM7")
+        self.assertTrue(reply["hardware"]["on_board"])
+        self.assertEqual(writer.written, [b'{"cmd":"STATUS"}\n'])
 
 
 class DashboardTests(unittest.TestCase):
@@ -56,6 +92,11 @@ class DashboardTests(unittest.TestCase):
                     page.get_by_role("button", name="Report found item").click()
                     expect(page.locator("#ticket")).to_contain_text("#0001")
                     expect(page.locator("#ticket")).to_contain_text("Booking 1")
+                    expect(page.locator("#hw-uptime")).to_contain_text("Desktop simulator")
+                    expect(page.locator("#chip-privacy")).to_contain_text("Mic OFF")
+                    expect(page.locator("#chip-trng")).to_contain_text("TRNG")
+                    page.locator(".raw-frame summary").click()
+                    expect(page.locator("#raw-json")).to_contain_text('"hardware"')
                     self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                     browser.close()
             finally:

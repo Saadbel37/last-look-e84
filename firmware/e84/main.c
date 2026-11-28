@@ -38,6 +38,17 @@ int main(void)
     if (SystemCoreClock < 1000u || SysTick_Config(SystemCoreClock / 1000u) != 0)
         handle_app_error();
 
+    room_board_hardware()->on_board = true;
+
+    /* Brief R -> G -> B startup sweep confirms firmware boot on camera. */
+    const unsigned sweep[] = {ROOM_LED_RED, ROOM_LED_GREEN, ROOM_LED_BLUE};
+    for (unsigned i = 0; i < 3u; ++i) {
+        uint32_t start = ticks_ms;
+        show_status(sweep[i]);
+        while ((uint32_t)(ticks_ms - start) < 120u) {
+        }
+    }
+
     for (;;) {
         uint32_t now = ticks_ms;
         room_board_step(now,

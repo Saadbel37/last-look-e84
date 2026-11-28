@@ -3,6 +3,7 @@ find_package(Zephyr 4.5.0 REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(last_look_e84)
 
 target_include_directories(app PRIVATE ../include ../e84)
+zephyr_linker_sources(ROM_START align_rom_start.ld)
 target_sources(app PRIVATE
     main.c
     ../e84/room_board.c

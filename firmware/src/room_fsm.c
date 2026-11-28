@@ -2,7 +2,14 @@
 
 #define CHECKIN_TOKEN_ROTATE_SEC 30u
 
-/* Demo LCG for rotating 6-digit display QR tokens; production uses TRNG/TOTP. */
+/* Mix hardware TRNG entropy into the rotating 6-digit QR token generator. */
+void room_seed_entropy(Room *room, uint32_t entropy)
+{
+    uint32_t mixed = room->token_seed ^ entropy ^ 0x9E3779B9u;
+    room->token_seed = mixed ? mixed : 0x5A17E84Du;
+}
+
+/* Uses hardware-seeded entropy on E84 (MXCRYPTO TRNG) or deterministic LCG on desktop. */
 static uint32_t next_checkin_token(Room *room)
 {
     uint32_t prev = room->checkin_token;

@@ -212,7 +212,13 @@ static const char *apply(Room *room, const Object *object, bool manual_clock)
             return "ROOM_NOT_FREE";
         if (room->ticket_open)
             return "TICKET_ALREADY_OPEN";
-        *room = (Room){.mode = connected->number ? ROOM_EMPTY_ROOM_AI : ROOM_PRIVACY_STRICT};
+        RoomHardware saved_hw = room->hw;
+        uint32_t saved_seed = room->token_seed;
+        *room = (Room){
+            .mode = connected->number ? ROOM_EMPTY_ROOM_AI : ROOM_PRIVACY_STRICT,
+            .token_seed = saved_seed,
+            .hw = saved_hw,
+        };
         return NULL;
     }
     if (strcmp(cmd->text, "PEER_DECLARE_LOST") == 0) {
@@ -307,13 +313,23 @@ static bool exchange(Room *room, bool manual_clock, const char *input,
             ",\"last_release\":\"%s\",\"diff_status\":\"%s\",\"changed_zones\":%s"
             ",\"item_location\":\"%s\",\"simulation\":true,\"hw_mode\":\"%s\""
             ",\"camera_hw_detected\":%s,\"can_report_found\":%s,\"peer_lost_ticket\":%s"
-            ",\"privacy\":{\"mic\":\"OFF\",\"cam_active\":false,\"media_bytes_sent\":0}}",
+            ",\"privacy\":{\"mic\":\"OFF\",\"cam_active\":false,\"media_bytes_sent\":0}"
+            ",\"hardware\":{\"on_board\":%s,\"trng\":%s,\"imu\":%s,\"capsense\":%s"
+            ",\"tof\":%s,\"watchdog\":%s,\"imu_mg\":%" PRIu32 ",\"imu_bumps\":%" PRIu32
+            ",\"uptime_sec\":%" PRIu32 "}}",
             states[room->state], room->duration_min,
             room->booking_remaining_sec, room->grace_total_sec, room->grace_remaining_sec,
             token_json, methods[room->checkin_method],
             reasons[room->last_release], checks[room->desk.status], zones,
             locations[room->item_location], camera ? "EMPTY_ROOM_AI" : "PRIVACY_STRICT",
-            camera ? "true" : "false", room_can_report(room) ? "true" : "false", ticket);
+            camera ? "true" : "false", room_can_report(room) ? "true" : "false", ticket,
+            room->hw.on_board ? "true" : "false",
+            room->hw.trng_ok ? "true" : "false",
+            room->hw.imu_ok ? "true" : "false",
+            room->hw.capsense_ok ? "true" : "false",
+            room->hw.tof_ok ? "true" : "false",
+            room->hw.watchdog_ok ? "true" : "false",
+            room->hw.imu_mg, room->hw.imu_bumps, room->hw.uptime_sec);
     }
     return length >= 0 && (size_t)length < capacity;
 }

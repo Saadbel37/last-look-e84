@@ -5,7 +5,7 @@
 #include "room.h"
 
 #define COMMAND_CAPACITY 256
-#define RESPONSE_CAPACITY 1024
+#define RESPONSE_CAPACITY 1280
 
 typedef struct {
     char input[COMMAND_CAPACITY];

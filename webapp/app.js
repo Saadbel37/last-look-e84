@@ -138,7 +138,29 @@ function render() {
   const camera = state.camera_hw_detected;
   const ticket = state.peer_lost_ticket;
   const acknowledge = ["POSSIBLE_ITEM", "UNCERTAIN_CHANGE", "SENSOR_UNCERTAIN"].includes(state.diff_status);
-  text("source", state.transport === "uart" ? "E84 via USB · SIM_MODE" : "Desktop demo · SIM_MODE");
+  const portTag = state.serial_port ? ` (${state.serial_port})` : "";
+  text("source", state.transport === "uart" ? `E84 via USB${portTag} · SIM_MODE` : "Desktop demo · SIM_MODE");
+  const hw = state.hardware || {};
+  const setChip = (id, label, tone) => {
+    const el = byId(id);
+    if (!el) return;
+    if (el.textContent !== label) el.textContent = label;
+    el.classList.toggle("live", tone === "live");
+    el.classList.toggle("warn", tone === "warn");
+  };
+  setChip("chip-trng", hw.trng ? "MXCRYPTO TRNG: LIVE" : "TRNG: SIM LCG", hw.trng ? "live" : "");
+  setChip(
+    "chip-imu",
+    hw.imu ? `BMI270 IMU: ${hw.imu_mg} mg (${hw.imu_bumps} taps)` : "BMI270 IMU: SIM",
+    hw.imu ? "live" : ""
+  );
+  setChip("chip-capsense", hw.capsense ? "CAPSENSE (0x08): LIVE" : "CAPSENSE (0x08): SIM/SW2", hw.capsense ? "live" : "");
+  setChip("chip-tof", hw.tof ? "ToF (0x29): DETECTED" : "ToF (0x29): ABSENT → SIM_MODE", hw.tof ? "live" : "warn");
+  setChip("chip-wdt", hw.watchdog ? "Watchdog: ARMED" : "Watchdog: OFF (SIM)", hw.watchdog ? "live" : "");
+  const priv = state.privacy || {};
+  setChip("chip-privacy", `Mic ${priv.mic || "OFF"} · ${priv.media_bytes_sent || 0} B media`, "live");
+  text("hw-uptime", hw.on_board ? `E84 uptime ${countdown(hw.uptime_sec || 0)}` : "Desktop simulator");
+  text("raw-json", JSON.stringify(state, null, 2));
   text("room-state", roomLabels[state.state]);
   text("release-note", active && state.booking_remaining_sec === 0
     ? "Booking time expired. Please check out."

@@ -1487,15 +1487,15 @@
               <tbody>
                 <tr>
                   <th>RGB LED</th>
-                  <td>P16[7], P16[6], P16[5] (Green, Blue, Red, Yellow)</td>
+                  <td>P16[7], P16[6], P16[5] (R-G-B boot sweep; Green, Blue, Red, Yellow)</td>
                 </tr>
                 <tr>
-                  <th>Buttons</th>
-                  <td>SW2 on P8[3], SW4 on P8[7] with debounce</td>
+                  <th>Buttons &amp; I2C0</th>
+                  <td>SW2/SW4 + auto-probed CAPSENSE (0x08), BMI270 IMU, ToF (0x29)</td>
                 </tr>
                 <tr>
-                  <th>KitProg3 UART</th>
-                  <td>SCB2 on P6[5]/P6[7], 115200 8N1 NDJSON</td>
+                  <th>Security &amp; UART</th>
+                  <td>MXCRYPTO TRNG, 4 s MCWDT watchdog, KitProg3 115200 8N1 NDJSON</td>
                 </tr>
               </tbody>
             </table>
@@ -1540,7 +1540,7 @@
             <text x="38" y="80" fill="#ffffff" font-family="Space Grotesk" font-size="19" font-weight="700">Portable C99 Core</text>
             <text x="38" y="110" fill="#a4b6ce" font-family="Inter" font-size="14">room_fsm.c · desk_diff.c</text>
             <text x="38" y="136" fill="#a4b6ce" font-family="Inter" font-size="14">room_board.c · protocol_json.c</text>
-            <text x="38" y="164" fill="#00c99d" font-family="Inter" font-size="13" font-weight="600">Board Clock · SW2/SW4 · RGB</text>
+            <text x="38" y="164" fill="#00c99d" font-family="Inter" font-size="13" font-weight="600">TRNG · BMI270 · MCWDT · RGB</text>
 
             <path d="M338 102 L486 102" stroke="#008266" stroke-width="2.5" class="flow-line" />
             <text x="412" y="84" text-anchor="middle" fill="#0b1320" font-family="Inter" font-size="13" font-weight="600">KitProg3 UART</text>
@@ -1573,28 +1573,28 @@
           <div class="metric-cell">
             <div style="display:flex; justify-content:space-between;" class="small-text">
               <span class="muted">Flash (EPC2 CM33)</span>
-              <strong>43.7 KB (1.85%)</strong>
+              <strong>64.1 KB (2.78%)</strong>
             </div>
-            <div class="bar-track"><div class="bar-fill" style="width:14%;"></div></div>
-            <span class="small-text muted">zephyr.signed.hex, 123,097 bytes, MCUboot signed</span>
+            <div class="bar-track"><div class="bar-fill" style="width:16%;"></div></div>
+            <span class="small-text muted">zephyr.signed.hex, 184,899 bytes, MCUboot signed</span>
           </div>
 
           <div class="metric-cell">
             <div style="display:flex; justify-content:space-between;" class="small-text">
               <span class="muted">RAM usage (SRAM)</span>
-              <strong>11.6 KB (8.60%)</strong>
+              <strong>16.7 KB (12.66%)</strong>
             </div>
-            <div class="bar-track"><div class="bar-fill" style="width:22%;"></div></div>
-            <span class="small-text muted">MCUboot 0x400 header and reset vector verified</span>
+            <div class="bar-track"><div class="bar-fill" style="width:26%;"></div></div>
+            <span class="small-text muted">MXCRYPTO TRNG, BMI270 IMU &amp; MCWDT linked</span>
           </div>
 
           <div class="metric-cell">
             <div style="display:flex; justify-content:space-between;" class="small-text">
               <span class="muted">Automated tests</span>
-              <strong>10 of 10 passed</strong>
+              <strong>12 of 12 passed</strong>
             </div>
             <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
-            <span class="small-text muted">9 C99 simulator tests plus 1 Playwright E2E test</span>
+            <span class="small-text muted">10 C99 firmware + 1 UART bridge + 1 Playwright E2E</span>
           </div>
         </div>
       </div>
@@ -1612,19 +1612,19 @@
           <div>
             <h3 style="color:var(--accent);">Built and locally verified</h3>
             <ul class="clean-bullets">
-              <li>Flashable Zephyr image for EPC2 (PSE846GPS2DBZC4A) with verified MCUboot header and signed HEX output.</li>
-              <li>ModusToolbox build path in firmware/build_e84.py for both EPC2 and EPC4 on the Live Lab PC.</li>
-              <li>Autonomous board clock, debounced SW2/SW4 buttons, rotating 6-digit QR tokens, RGB LEDs, and KitProg3 UART.</li>
-              <li>Portable C99 core, local bridge, and web dashboard passing all 10 automated tests.</li>
+              <li>Flashable Zephyr 4.5 EPC2 image (PSE846GPS2DBZC4A) with verified MCUboot header and signed HEX output.</li>
+              <li>Real on-board drivers linked: MXCRYPTO TRNG for QR tokens, Bosch BMI270 IMU, I2C0 CAPSENSE/ToF probe, and 4 s MCWDT watchdog.</li>
+              <li>Autonomous board clock, debounced SW2/SW4 buttons, R-G-B startup sweep, KitProg3 --serial auto bridge, and ModusToolbox EPC2/EPC4 build path.</li>
+              <li>Portable C99 core (5.4 KB CM33 object) and live silicon telemetry dashboard passing all 12 automated tests.</li>
             </ul>
           </div>
 
           <div>
             <h3 style="color:var(--st-alert);">Simulated or next hardware step</h3>
             <ul class="clean-bullets">
-              <li>Live Lab flash pending: verify EPC2 silicon and enable SW6 before flashing (never flash EPC2 HEX onto EPC4).</li>
-              <li>8×8 ToF sensor (VL53L5CX over I2C), occupancy, and BLE proximity run in SIM_MODE.</li>
-              <li>4.3-inch MIPI-DSI display rendering and CAPSENSE slider follow the baseline board flash.</li>
+              <li>Live Lab flash execution: verify EPC2 vs. EPC4 silicon and enable SW6 before flashing (see LIVE_LAB_RUNBOOK.md).</li>
+              <li>External 8×8 ToF sensor (VL53L5CX over I2C, probed at 0x29), occupancy, and BLE proximity run in SIM_MODE.</li>
+              <li>4.3-inch MIPI-DSI LVGL display rendering follows the baseline KitProg3/UART hardware bring-up.</li>
               <li>Ethos-U55 empty-room inference activates only after verified empty-room sensing and hardware isolation.</li>
             </ul>
           </div>
@@ -1668,7 +1668,7 @@
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;" data-reveal="4">
           <p class="small-text muted">
-            Artifacts: .build\zephyr-e84\zephyr\zephyr.signed.hex · webapp\bridge.py · PROJECT_PLAN.md
+            Artifacts: .build\zephyr-e84\zephyr\zephyr.signed.hex · webapp\bridge.py · LIVE_LAB_RUNBOOK.md · PROJECT_PLAN.md
           </p>
           <button class="btn-primary" id="replayBtn" type="button">Replay from start</button>
         </div>

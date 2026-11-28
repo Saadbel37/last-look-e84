@@ -108,12 +108,34 @@
 
     <section class="card privacy" aria-labelledby="privacy-title">
       <div>
-        <p class="eyebrow">Simulator only</p>
-        <h2 id="privacy-title">Hardware mode</h2>
+        <p class="eyebrow">Board &amp; sensor mode</p>
+        <h2 id="privacy-title">Hardware &amp; privacy</h2>
         <p id="mode" role="status">Loading mode.</p>
-        <p>No microphone. No real camera. Zero audio or image data.</p>
+        <p>No microphone. No real camera. Zero audio or image data transmitted.</p>
       </div>
       <button type="button" id="module" disabled>Connect virtual camera</button>
+    </section>
+
+    <section class="card hw-panel" aria-labelledby="hw-title">
+      <div class="hw-head">
+        <div>
+          <p class="eyebrow">PSOC Edge E84 Telemetry</p>
+          <h2 id="hw-title">On-board silicon &amp; UART link</h2>
+        </div>
+        <p id="hw-uptime" class="badge">Uptime –</p>
+      </div>
+      <div class="hw-chips" id="hw-chips" role="list" aria-label="On-board hardware peripheral status">
+        <span class="hw-chip" id="chip-trng" role="listitem">TRNG: –</span>
+        <span class="hw-chip" id="chip-imu" role="listitem">BMI270 IMU: –</span>
+        <span class="hw-chip" id="chip-capsense" role="listitem">CAPSENSE (0x08): –</span>
+        <span class="hw-chip" id="chip-tof" role="listitem">ToF (0x29): –</span>
+        <span class="hw-chip" id="chip-wdt" role="listitem">Watchdog: –</span>
+        <span class="hw-chip live" id="chip-privacy" role="listitem">Mic OFF · 0 B media</span>
+      </div>
+      <details class="raw-frame">
+        <summary>Inspect live NDJSON frame from room controller</summary>
+        <pre id="raw-json">{}</pre>
+      </details>
     </section>
   </main>
   <footer>Sensor readings, occupancy, and AI results are simulated. Not connected to a live university booking system.</footer>

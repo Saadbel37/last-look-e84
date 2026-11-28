@@ -183,6 +183,24 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(ghost["last_release"], "NO_SHOW")
         self.assertIsNone(ghost["checkin_token"])
 
+    def test_hardware_telemetry_and_crlf_serial_lines(self):
+        requests = (
+            b'{"cmd":"STATUS"}\r\n'
+            b'{"cmd":"HW_PLUG_CAMERA","connected":true}\r\n'
+            b'{"cmd":"STATUS"}\r\n'
+        )
+        output = subprocess.run([SIM], input=requests, capture_output=True, check=True, timeout=5)
+        boot, plugged, after = map(json.loads, output.stdout.splitlines())
+        for reply in (boot, plugged, after):
+            hw = reply["hardware"]
+            self.assertIs(hw["on_board"], False)
+            for key in ("trng", "imu", "capsense", "tof", "watchdog"):
+                self.assertIn(key, hw)
+                self.assertIsInstance(hw[key], bool)
+            for key in ("imu_mg", "imu_bumps", "uptime_sec"):
+                self.assertIsInstance(hw[key], int)
+        self.assertEqual(after["hw_mode"], "EMPTY_ROOM_AI")
+
 
 if __name__ == "__main__":
     unittest.main()

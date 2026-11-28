@@ -22,12 +22,26 @@ COMMANDS = {
 
 
 class Bridge:
-    def __init__(self, reader, writer, transport):
+    def __init__(self, reader, writer, transport, port_name=None):
         self.reader = reader
         self.writer = writer
         self.transport = transport
+        self.port_name = port_name
         self.clock = time.monotonic()
         self.lock = Lock()
+
+    def _read_json_reply(self):
+        # Skip occasional UART boot/debug lines before the controller's JSON frame.
+        max_lines = 8 if self.transport == "uart" else 1
+        for _ in range(max_lines):
+            reply = self.reader.readline(1536)
+            if not reply.endswith(b"\n"):
+                raise OSError("No complete response from the room controller")
+            stripped = reply.strip()
+            if self.transport == "uart" and not stripped.startswith(b"{"):
+                continue
+            return json.loads(stripped)
+        raise OSError("No valid JSON response from the room controller")
 
     def exchange(self, command):
         line = json.dumps(command, separators=(",", ":"), allow_nan=False).encode("ascii") + b"\n"
@@ -35,10 +49,7 @@ class Bridge:
             raise ValueError("Command exceeds the simulator line limit")
         self.writer.write(line)
         self.writer.flush()
-        reply = self.reader.readline(1025)
-        if not reply.endswith(b"\n"):
-            raise OSError("No complete response from the room controller")
-        result = json.loads(reply)
+        result = self._read_json_reply()
         if not isinstance(result, dict) or type(result.get("ok")) is not bool:
             raise OSError("Invalid response from the room controller")
         if result["ok"] and result.get("simulation") is not True:
@@ -63,6 +74,8 @@ class Bridge:
             elif status is None:
                 status = self.exchange({"cmd": "STATUS"})
             status["transport"] = self.transport
+            if self.port_name:
+                status["serial_port"] = self.port_name
             return status
 
 
@@ -151,18 +164,81 @@ def serve(port, bridge):
             pass
 
 
+def _rank_port(info):
+    text = f"{info.description or ''} {info.manufacturer or ''} {info.hwid or ''}".lower()
+    if "kitprog3" in text or "infineon" in text or "cypress" in text:
+        return 0
+    if "uart" in text or "usb serial" in text or "cdc" in text:
+        return 1
+    return 2
+
+
+def open_serial_port(spec):
+    import serial
+    from serial.tools import list_ports
+
+    ports = sorted(list_ports.comports(), key=_rank_port)
+    if spec.lower() != "auto":
+        port = serial.Serial(spec, 115200, timeout=2, write_timeout=2)
+        time.sleep(0.1)
+        port.reset_input_buffer()
+        return port, spec
+
+    if not ports:
+        raise OSError("No serial ports found. Connect the E84 KitProg3 USB cable or omit --serial for desktop mode.")
+
+    last_error = None
+    for info in ports:
+        try:
+            port = serial.Serial(info.device, 115200, timeout=1.2, write_timeout=1.2)
+            time.sleep(0.12)
+            port.reset_input_buffer()
+            probe = Bridge(port, port, "uart", port_name=info.device)
+            probe.request()
+            port.timeout = 2
+            port.write_timeout = 2
+            return port, info.device
+        except (OSError, ValueError) as error:
+            last_error = f"{info.device} ({info.description}): {error}"
+            try:
+                port.close()
+            except Exception:
+                pass
+    raise OSError(f"No Last Look E84 controller responded on any serial port ({last_error})")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Local Last Look E84 demo dashboard")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--serial", help="KitProg3 port for the E84 SIM_MODE firmware, e.g. COM4")
+    parser.add_argument(
+        "--serial",
+        help="KitProg3 port for the E84 firmware, e.g. COM4 or 'auto' to auto-detect",
+    )
+    parser.add_argument("--list-ports", action="store_true", help="List available USB serial ports and exit")
     args = parser.parse_args()
-    if args.serial:
+    if args.list_ports:
         try:
-            import serial
+            from serial.tools import list_ports
         except ImportError:
             parser.exit(1, "UART requires pyserial: python -m pip install -r webapp/requirements-uart.txt\n")
-        with serial.Serial(args.serial, 115200, timeout=2, write_timeout=2) as port:
-            serve(args.port, Bridge(port, port, "uart"))
+        found = sorted(list_ports.comports(), key=_rank_port)
+        if not found:
+            print("No serial ports detected.")
+        for info in found:
+            print(f"{info.device}\t{info.description}\t[{info.hwid}]")
+        return
+    if args.serial:
+        try:
+            import serial  # noqa: F401
+        except ImportError:
+            parser.exit(1, "UART requires pyserial: python -m pip install -r webapp/requirements-uart.txt\n")
+        try:
+            port, port_name = open_serial_port(args.serial)
+        except OSError as error:
+            parser.exit(1, f"UART connection failed: {error}\n")
+        with port:
+            print(f"Connected to Last Look E84 on {port_name} (115200 8N1)", flush=True)
+            serve(args.port, Bridge(port, port, "uart", port_name=port_name))
     else:
         if not SIM.is_file():
             parser.exit(1, "Build the C simulator first: python firmware/build.py\n")
