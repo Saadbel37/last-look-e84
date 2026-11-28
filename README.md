@@ -15,10 +15,26 @@
 ## Repository Structure
 - `firmware/` — Portable C99 room FSM (`room_fsm.c`), 8×8 desk depth diff (`desk_diff.c`), sensor HAL (`sensor_hal.c`), NDJSON protocol (`protocol_json.c`), desktop simulator (`main_sim.c`), Zephyr 4.5 EPC2 target with real on-board silicon drivers (`firmware/zephyr/`), ModusToolbox target (`firmware/e84/`), **4.3" 800×480 MIPI-DSI LVGL v9.5.0 Touchscreen Room Kiosk UI** (`firmware/e84_display/last_look_lvgl.c`), and unit + Cortex-M55 compile tests (`firmware/tests/`).
 - `webapp/` — Companion web dashboard (`index.html`, `style.css`, `app.js`, `qr.js`) featuring a **live interactive 4.3" E84 Touchscreen Kiosk mirror** with real phone-scannable ISO/IEC 18004 rotating QR codes, live E84 silicon telemetry strip, raw NDJSON inspector, KitProg3 auto-detecting HTTP/UART bridge (`bridge.py`), and ISO QR + UART + Playwright E2E tests (`webapp/tests/`).
+- `video/` — Vertical 1080×1920 9:16 demo YouTube Short ([`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4), 42.7 s) plus its deterministic HTML5 Canvas motion-graphics studio (`studio.html`), neural voiceover & ducked dark-tech audio pipeline (`generate_voice.py`, `build_audio.py`), board cutout script (`extract_board.py`), MP4 renderer (`render_short.py`), and 8-frame storyboard ([`video/qa_contact_sheet.png`](video/qa_contact_sheet.png)).
 - `LIVE_LAB_RUNBOOK.md` — Copy-paste 30-minute Infineon Live Lab checklist (including `--display` Camera-2 showcase), 90-second hardware recording shot list, and 5-minute pitch outline.
 - `last-look-e84-presentation.html` — Interactive 10-slide presentation deck with live FSM simulator, 8×8 desk heatmap, and Live Lab walkthrough.
 - `PROJECT_PLAN.md` — Full architecture specification, state machine, NDJSON protocol, and edge-case analysis.
 - `research/` — Hardware mapping, prior-art analysis, student interaction design, and evaluation notes.
+
+## Demo Video (YouTube Short)
+Watch or download the finished vertical **1080×1920** hardware explainer Short: **[`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4)** (`42.7 s`, `30 fps`, H.264 + 48 kHz stereo AAC).
+
+![Last Look E84 Short — 8-Frame Storyboard](video/qa_contact_sheet.png)
+
+To re-synthesize the voiceover, remix the audio bed, and re-render the MP4 locally:
+
+```powershell
+python -m pip install -r .\video\requirements.txt
+python .\video\extract_board.py
+python .\video\generate_voice.py
+python .\video\build_audio.py
+python .\video\render_short.py
+```
 
 ## 4.3" Touchscreen Room Kiosk UI (LVGL v9.5.0 + Live Web Mirror)
 Both the on-board **4.3" 800×480 MIPI-DSI touchscreen** (`firmware/e84_display/last_look_lvgl.c` on Cortex-M55) and the companion dashboard's **4.3" E84 Screen Mirror** render the same 4 color-coded visual screens directly from the C99 room state:
