@@ -1591,10 +1591,10 @@
           <div class="metric-cell">
             <div style="display:flex; justify-content:space-between;" class="small-text">
               <span class="muted">Automated tests</span>
-              <strong>12 of 12 passed</strong>
+              <strong>14 of 14 passed</strong>
             </div>
             <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
-            <span class="small-text muted">10 C99 firmware + 1 UART bridge + 1 Playwright E2E</span>
+            <span class="small-text muted">10 C99 + CM55 LVGL + ISO QR + UART + Playwright E2E</span>
           </div>
         </div>
       </div>
@@ -1614,17 +1614,17 @@
             <ul class="clean-bullets">
               <li>Flashable Zephyr 4.5 EPC2 image (PSE846GPS2DBZC4A) with verified MCUboot header and signed HEX output.</li>
               <li>Real on-board drivers linked: MXCRYPTO TRNG for QR tokens, Bosch BMI270 IMU, I2C0 CAPSENSE/ToF probe, and 4 s MCWDT watchdog.</li>
-              <li>Autonomous board clock, debounced SW2/SW4 buttons, R-G-B startup sweep, KitProg3 --serial auto bridge, and ModusToolbox EPC2/EPC4 build path.</li>
-              <li>Portable C99 core (5.4 KB CM33 object) and live silicon telemetry dashboard passing all 12 automated tests.</li>
+              <li>4.3-inch 800×480 LVGL v9.5.0 Room Kiosk UI (native phone-scannable QR code, circular timer, 8×8 desk map) cross-compiled for Cortex-M55 and mirrored live in the web app.</li>
+              <li>Portable C99 core (5.4 KB CM33 object), ModusToolbox EPC2/EPC4 `--display` builder, and KitProg3 `--serial auto` dashboard passing all 14 automated tests.</li>
             </ul>
           </div>
 
           <div>
             <h3 style="color:var(--st-alert);">Simulated or next hardware step</h3>
             <ul class="clean-bullets">
-              <li>Live Lab flash execution: verify EPC2 vs. EPC4 silicon and enable SW6 before flashing (see LIVE_LAB_RUNBOOK.md).</li>
+              <li>Live Lab flash execution: verify EPC2 vs. EPC4 silicon, enable SW6, and flash the Zephyr or `--display` image (see LIVE_LAB_RUNBOOK.md).</li>
               <li>External 8×8 ToF sensor (VL53L5CX over I2C, probed at 0x29), occupancy, and BLE proximity run in SIM_MODE.</li>
-              <li>4.3-inch MIPI-DSI LVGL display rendering follows the baseline KitProg3/UART hardware bring-up.</li>
+              <li>On-hardware 4.3-inch touchscreen visual verification happens live on Camera-2 in Infineon Live Lab.</li>
               <li>Ethos-U55 empty-room inference activates only after verified empty-room sensing and hardware isolation.</li>
             </ul>
           </div>
@@ -2101,9 +2101,9 @@
           heading: "4.3-inch EVK display, user LEDs, and power telemetry",
           desc: "Camera-1 watches the board and user LEDs while Camera-2 focuses directly on the kit's 4.3-inch MIPI-DSI touchscreen.",
           bullets: [
-            "Visible immediately: onboard LED transitions during booking, check-in, and forgotten-item alerts.",
+            "Renders the 4-state LVGL v9.5.0 Room Kiosk UI (FREE, rotating phone-scannable QR check-in, circular IN USE timer, and 8×8 amber desk map).",
             "Board Controls (J25) toggle buttons and reset remotely; J24 measures live board power consumption.",
-            "Next integration step: render room status, countdown, and rotating QR check-in codes natively on the 4.3-inch display."
+            "Built for EPC2 or EPC4 in one command via python firmware/build_e84.py --board EPC2 --display and synced over KitProg3 UART."
           ]
         },
         vision: {

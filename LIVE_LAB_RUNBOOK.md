@@ -34,18 +34,19 @@ Step-by-step execution checklist for a **30-minute Infineon Live Lab session** (
 
 ### Minutes 5–12: Build & Flash the PSOC Edge E84
 
-Choose the path matching the Live Lab board:
+Choose the path matching your Live Lab board and whether you want the **4.3" touchscreen QR kiosk visible on Camera-2** or the **Zephyr silicon-driver suite**:
 
-- **Path A — ModusToolbox on the Live Lab PC (works for BOTH `EPC2` and `EPC4`):**
+- **Path A — ModusToolbox 4.3" LVGL Touchscreen QR Kiosk (RECOMMENDED for Camera-2, works for BOTH `EPC2` and `EPC4`):**
   ```powershell
   # Replace EPC2 with EPC4 if your Live Lab SOM is marked EPC4
-  python .\firmware\build_e84.py --board EPC2
+  python .\firmware\build_e84.py --board EPC2 --display
   ```
-  Then flash `.build\last-look-epc2.hex` (or `.build\last-look-epc4.hex`) via ModusToolbox Programmer / OpenOCD over **J1 (KitProg3)**.
+  Then flash `.build\last-look-epc2-display.hex` (or `.build\last-look-epc4-display.hex`) via ModusToolbox Programmer / OpenOCD over **J1 (KitProg3)**. Watch **Camera-2** light up with the 4-state visual Room Kiosk UI (FREE -> rotating phone-scannable QR code -> IN USE circular countdown -> 8×8 amber desk map), fully synced over KitProg3 UART with the companion dashboard!
 
-- **Path B — Pre-built Zephyr 4.5 Signed Image (`EPC2` ONLY, full on-board drivers):**
+- **Path B — Pre-built Zephyr 4.5 Signed Image (`EPC2` ONLY, full on-board silicon telemetry):**
   - Includes real **MXCRYPTO Hardware TRNG**, **Bosch BMI270 6-axis IMU**, **I²C0 CAPSENSE (`0x08`) + ToF (`0x29`) auto-probe**, **MCWDT 4 s hardware watchdog**, and **RGB boot sweep**.
   - Verify **SW6 (BOOT SW) = ON** on the board, then flash `zephyr.signed.hex` over J1 with Infineon OpenOCD / ModusToolbox Programmer.
+  - *(For headless ModusToolbox without display on EPC2 or EPC4, omit `--display`: `python .\firmware\build_e84.py --board EPC2`.)*
 
 ### Minutes 12–15: Verify Live Boot & Silicon Telemetry
 
@@ -95,5 +96,5 @@ Place **Camera-1** (showing the physical E84 RGB LED + buttons) side-by-side wit
 1. **0:00–0:45 — The Campus Problem:** Ghost bookings waste study rooms; early departures leave rooms stuck as occupied; forgotten chargers/laptops create stress—yet universities reject always-on cameras and microphones for privacy and GDPR reasons.
 2. **0:45–1:45 — Live Demo / 90-Second Hardware Clip:** Show the real E84 running autonomous C99 firmware over KitProg3 UART (`TRNG`, `BMI270`, `MCWDT`, `SW2/SW4`, `RGB LED`): dynamic 5% check-in (`120 min → 6 min`), anti-fake rotating 6-digit QR / CAPSENSE confirmation, instant early-finish release, and 8×8 depth diff isolating a new charger while ignoring a pre-existing room laptop.
 3. **1:45–2:45 — Privacy-by-Hardware Architecture:** Contrast **No-Camera (`PRIVACY_STRICT`)** (8×8 desk diff + anonymous Next-Group Handoff for floor/under-table finds) vs. **Opt-In Camera (`EMPTY_ROOM_AI`)** (fail-closed, never triggered by checkout alone, `0` media bytes transmitted, microphones permanently off).
-4. **2:45–3:45 — Honest Board Use & Engineering Quality:** One portable C99 core (`5,490 B` Cortex-M33 object) shared between desktop simulator and Zephyr 4.5 E84 firmware (`64.1 KB` / `2.78%` Flash, `16.7 KB` / `12.66%` RAM, MCUboot-signed, `12/12` automated unit + UART + Playwright E2E tests). Clear separation of real on-board silicon vs. simulated external 8×8 ToF / Empty-Room AI.
-5. **3:45–5:00 — Stress-Test Answer & Next Steps:** Directly answer the pre-existing laptop vs. second forgotten item stress test, show `media_bytes_sent: 0`, and outline next hardware milestones (physical VL53L5CX I²C ToF wiring, 4.3" MIPI-DSI LVGL screen, Ethos-U55 empty-room inference).
+4. **2:45–3:45 — Honest Board Use & Engineering Quality:** One portable C99 core (`5,490 B` Cortex-M33 object) shared across the desktop simulator, Zephyr 4.5 silicon firmware (`65,684 B` / `2.78%` Flash, `17,112 B` / `12.66%` RAM, MCUboot-signed), and the Cortex-M55 4.3" 800×480 LVGL v9.5.0 Touchscreen QR Kiosk (`build_e84.py --display`), backed by `14/14` automated tests. Clear separation of real on-board silicon vs. simulated external 8×8 ToF / Empty-Room AI.
+5. **3:45–5:00 — Stress-Test Answer & Next Steps:** Directly answer the pre-existing laptop vs. second forgotten item stress test (visualized directly on the 4.3" screen's 8×8 desk map), show `media_bytes_sent: 0`, and outline next hardware milestones (physical VL53L5CX I²C ToF wiring and Ethos-U55 empty-room inference).

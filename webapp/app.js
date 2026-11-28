@@ -28,12 +28,23 @@ const methodLabels = {
   QR_TOKEN: "Confirmed via display QR code",
   BLE_PROXIMITY: "Confirmed via BLE proximity (simulated)",
 };
-const controls = ["book", "check-in", "check-in-qr", "end", "early", "charger", "moved", "backpack",
-                  "pickup", "dismiss", "report", "claim", "module"];
+const controls = [
+  "book", "check-in", "check-in-qr", "end", "early", "charger", "moved", "backpack",
+  "pickup", "dismiss", "report", "claim", "module",
+  "kiosk-book-120", "kiosk-book-30", "kiosk-tap-checkin", "kiosk-sim-qr-scan",
+  "kiosk-end-early", "kiosk-leave-charger", "kiosk-report-found",
+  "kiosk-dismiss", "kiosk-alert-book",
+];
 const cells = Array.from({ length: 64 }, () => {
   const cell = document.createElement("span");
   cell.setAttribute("aria-hidden", "true");
   byId("grid").append(cell);
+  return cell;
+});
+const kioskCells = Array.from({ length: 64 }, () => {
+  const cell = document.createElement("span");
+  cell.setAttribute("aria-hidden", "true");
+  byId("kiosk-desk-grid").append(cell);
   return cell;
 });
 
@@ -42,39 +53,23 @@ let connected = false;
 let busy = false;
 let revision = 0;
 let renderedQrToken = "";
+let activeTotalSec = 1;
+
+function isBaselineLaptopCell(index) {
+  const row = Math.floor(index / 8);
+  const col = index % 8;
+  return (row === 1 || row === 2) && col >= 2 && col <= 4;
+}
 
 function renderQrMatrix(token) {
   if (!token || token === renderedQrToken) return;
   renderedQrToken = token;
-  const svg = byId("qr-matrix");
-  svg.replaceChildren();
-  const ns = "http://www.w3.org/2000/svg";
-  const addRect = (x, y) => {
-    const r = document.createElementNS(ns, "rect");
-    r.setAttribute("x", String(x));
-    r.setAttribute("y", String(y));
-    r.setAttribute("width", "1");
-    r.setAttribute("height", "1");
-    svg.append(r);
-  };
-  const finder = (ox, oy) => {
-    for (let dy = 0; dy < 3; dy++)
-      for (let dx = 0; dx < 3; dx++)
-        if (dx === 0 || dy === 0 || dx === 2 || dy === 2 || (dx === 1 && dy === 1))
-          addRect(ox + dx, oy + dy);
-  };
-  finder(0, 0);
-  finder(8, 0);
-  finder(0, 8);
-  let seed = Number(token) || 123456;
-  for (let y = 0; y < 11; y++) {
-    for (let x = 0; x < 11; x++) {
-      const inFinder = (x < 4 && y < 4) || (x > 6 && y < 4) || (x < 4 && y > 6);
-      if (inFinder) continue;
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      if ((seed >>> 24) & 1) addRect(x, y);
-    }
+  const payload = `LASTLOOK:2B:${token}`;
+  if (window.LastLookQR) {
+    window.LastLookQR.renderToSvg(byId("qr-matrix"), payload, 3);
+    window.LastLookQR.renderToSvg(byId("kiosk-qr-svg"), payload, 4);
   }
+  text("kiosk-qr-payload", payload);
 }
 
 function text(id, value) {
@@ -203,12 +198,105 @@ function render() {
     : "No open found-item report.");
   const validDuration = updateCheckinPreview();
   const qrInputValid = /^\d{6}$/.test(byId("qr-token").value.trim());
+
+  // Sync the 4.3-inch E84 touchscreen kiosk mirror with live firmware state
+  const kioskView = waiting ? "wait" : active ? "active" : acknowledge ? "alert" : "free";
+  byId("kiosk-screen").dataset.view = kioskView;
+  const pillMap = {
+    free: "FREE",
+    wait: "CHECK-IN REQUIRED",
+    active: "IN USE",
+    alert: "FREE · CHECK DESK",
+  };
+  text("kiosk-pill", pillMap[kioskView]);
+  text("kiosk-privacy", camera ? "MIC OFF · 0 B MEDIA · AI OPT-IN" : "MIC OFF · NO CAMERA · 0 B MEDIA");
+
+  const ledEl = byId("kiosk-led");
+  ledEl.className = "kiosk-led" + (
+    active ? " led-red" : waiting ? " led-blue" : acknowledge ? " led-amber" : ""
+  );
+  text("kiosk-led-label",
+    active ? "RGB LED: Red (In use)"
+      : waiting ? "RGB LED: Blue (Check-in)"
+        : acknowledge ? "RGB LED: Amber (Check desk)"
+          : "RGB LED: Green (Free)"
+  );
+
+  for (const v of ["free", "wait", "active", "alert"]) {
+    byId(`kiosk-left-${v}`).hidden = kioskView !== v;
+    byId(`kiosk-right-${v}`).hidden = kioskView !== v;
+  }
+
+  if (kioskView === "free") {
+    text("kiosk-free-note", releaseLabels[state.last_release] || "Ready for the next campus study group.");
+    byId("kiosk-free-ticket").hidden = !ticket;
+    if (ticket) {
+      text("kiosk-free-ticket", `Found Ticket #${String(ticket.ticket_id).padStart(4, "0")} open (Floor / Under Table)`);
+    }
+  } else if (kioskView === "wait") {
+    if (qrToken) text("kiosk-wait-code", `${qrToken.slice(0, 3)} ${qrToken.slice(3)}`);
+    const graceTotal = state.grace_total_sec || 1;
+    const gracePct = Math.max(0, Math.min(100, Math.round((state.grace_remaining_sec * 100) / graceTotal)));
+    byId("kiosk-grace-bar").style.width = `${gracePct}%`;
+    text("kiosk-grace-text", `${state.grace_remaining_sec}s left (5% of ${state.booking_duration_min} min slot)`);
+  } else if (kioskView === "active") {
+    if (state.booking_remaining_sec > activeTotalSec || activeTotalSec <= 1) {
+      activeTotalSec = Math.max(1, state.booking_remaining_sec);
+    }
+    const circ = 2 * Math.PI * 66;
+    const ratio = Math.max(0, Math.min(1, state.booking_remaining_sec / activeTotalSec));
+    byId("kiosk-arc-fg").style.strokeDashoffset = String(circ * (1 - ratio));
+    text("kiosk-active-time", countdown(state.booking_remaining_sec));
+    text("kiosk-active-method", methodLabels[state.checkin_method] || "Confirmed on board (Touch / CAPSENSE)");
+    byId("kiosk-leave-charger").hidden = camera;
+    byId("kiosk-report-found").hidden = !state.can_report_found;
+    byId("kiosk-active-ticket").hidden = !ticket;
+    if (ticket) {
+      text("kiosk-active-ticket", `Peer Ticket #${String(ticket.ticket_id).padStart(4, "0")} logged (Prev Slot ${ticket.previous_slot})`);
+    }
+  } else if (kioskView === "alert") {
+    const toneClass = state.diff_status === "UNCERTAIN_CHANGE"
+      ? "k-uncert"
+      : state.diff_status === "SENSOR_UNCERTAIN"
+        ? "k-danger"
+        : "k-item";
+    kioskCells.forEach((cell, index) => {
+      cell.className = changed.has(index) ? toneClass : (isBaselineLaptopCell(index) ? "k-laptop" : "");
+    });
+    if (state.diff_status === "UNCERTAIN_CHANGE") {
+      text("kiosk-alert-title", "Desk Surface Shifted");
+      text("kiosk-alert-detail", "An existing item may have been nudged. Please glance at the desk. Room stays FREE.");
+    } else if (state.diff_status === "SENSOR_UNCERTAIN") {
+      text("kiosk-alert-title", "Quick Visual Check");
+      text("kiosk-alert-detail", "Depth sensor dropout or unverified empty room. Check desk before leaving.");
+    } else {
+      text("kiosk-alert-title", "Possible Item Left Behind!");
+      const coords = state.changed_zones.slice(0, 4).map(([r, c]) => `[${r},${c}]`).join(", ");
+      text("kiosk-alert-detail", coords
+        ? `${state.changed_zones.length} new desk zone(s) >12 mm (${coords}). Room laptop ignored. Room stays FREE.`
+        : "Possible floor/desk item detected. Room remains FREE for the next group.");
+    }
+  }
+  if (!active) activeTotalSec = 1;
+  text("kiosk-footer-uptime", hw.on_board
+    ? `Uptime ${countdown(hw.uptime_sec || 0)} · KitProg3 UART 115200`
+    : "Live 4.3\" Kiosk Mirror · Synced to C99 Firmware");
+
   const enabled = {
     book: free && validDuration, "check-in": waiting, "check-in-qr": waiting && qrInputValid,
     end: active, early: active, charger: active && !camera,
     moved: active && !camera, backpack: active && camera, dismiss: acknowledge,
     pickup: !active && state.diff_status === "POSSIBLE_ITEM",
     report: state.can_report_found, claim: Boolean(ticket), module: free && !ticket,
+    "kiosk-book-120": free,
+    "kiosk-book-30": free,
+    "kiosk-tap-checkin": waiting,
+    "kiosk-sim-qr-scan": waiting && Boolean(qrToken),
+    "kiosk-end-early": active,
+    "kiosk-leave-charger": active && !camera,
+    "kiosk-report-found": active && state.can_report_found,
+    "kiosk-dismiss": acknowledge,
+    "kiosk-alert-book": free,
   };
   controls.forEach((id) => { byId(id).disabled = busy || !enabled[id]; });
 }
@@ -294,6 +382,32 @@ byId("report").addEventListener("click", () => send({
 }));
 byId("claim").addEventListener("click", () => send({
   cmd: "PEER_TICKET_CLAIMED", ticket_id: state.peer_lost_ticket.ticket_id,
+}));
+
+// 4.3-inch kiosk touch button handlers (mirrors firmware/e84_display/last_look_lvgl.c)
+byId("kiosk-book-120").addEventListener("click", () => send({
+  cmd: "BOOK", duration_min: 120, demo_scale: byId("demo-speed").checked,
+}));
+byId("kiosk-book-30").addEventListener("click", () => send({
+  cmd: "BOOK", duration_min: 30, demo_scale: byId("demo-speed").checked,
+}));
+byId("kiosk-tap-checkin").addEventListener("click", () => {
+  byId("qr-token").value = "";
+  send({ cmd: "CHECKIN", method: "CAPSENSE" });
+});
+byId("kiosk-sim-qr-scan").addEventListener("click", () => {
+  if (!state || !state.checkin_token) return;
+  byId("qr-token").value = state.checkin_token;
+  send({ cmd: "CHECKIN", method: "QR_TOKEN", token: state.checkin_token });
+});
+byId("kiosk-end-early").addEventListener("click", () => event("EARLY_LEAVE"));
+byId("kiosk-leave-charger").addEventListener("click", () => event("LEAVE_WITH_ITEM"));
+byId("kiosk-report-found").addEventListener("click", () => send({
+  cmd: "PEER_DECLARE_LOST", location: "FLOOR_UNDER_TABLE",
+}));
+byId("kiosk-dismiss").addEventListener("click", () => send({ cmd: "CAPSENSE_DISMISS" }));
+byId("kiosk-alert-book").addEventListener("click", () => send({
+  cmd: "BOOK", duration_min: 120, demo_scale: byId("demo-speed").checked,
 }));
 
 async function poll() {

@@ -1,7 +1,9 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 import unittest
 
 
@@ -200,6 +202,115 @@ class SimulatorTests(unittest.TestCase):
             for key in ("imu_mg", "imu_bumps", "uptime_sec"):
                 self.assertIsInstance(hw[key], int)
         self.assertEqual(after["hw_mode"], "EMPTY_ROOM_AI")
+
+    def test_lvgl_display_kiosk_compiles_cleanly_for_cortex_m55(self):
+        exe = ".exe" if os.name == "nt" else ""
+        gcc = shutil.which("arm-none-eabi-gcc") or next(
+            iter(sorted((ROOT / ".build" / "arm").glob(f"*/bin/arm-none-eabi-gcc{exe}"))), None
+        )
+        if not gcc:
+            self.skipTest("arm-none-eabi-gcc not installed")
+        stub = """
+#ifndef LVGL_H
+#define LVGL_H
+#include <stdbool.h>
+#include <stdint.h>
+#define LV_USE_QRCODE 1
+typedef struct lv_obj_t lv_obj_t;
+typedef struct lv_event_t lv_event_t;
+typedef struct lv_timer_t lv_timer_t;
+typedef struct lv_font_t { int d; } lv_font_t;
+typedef struct { uint32_t v; } lv_color_t;
+typedef int32_t lv_result_t;
+typedef uint32_t lv_style_selector_t;
+typedef uint32_t lv_obj_flag_t;
+typedef int lv_align_t, lv_anim_enable_t, lv_text_align_t, lv_border_side_t, lv_label_long_mode_t, lv_event_code_t;
+typedef void (*lv_event_cb_t)(lv_event_t *);
+typedef void (*lv_timer_cb_t)(lv_timer_t *);
+enum { LV_OPA_TRANSP = 0, LV_OPA_COVER = 255 };
+enum { LV_PART_MAIN = 0, LV_PART_INDICATOR = 0x20000, LV_PART_KNOB = 0x30000 };
+enum { LV_OBJ_FLAG_HIDDEN = 1, LV_OBJ_FLAG_CLICKABLE = 2, LV_OBJ_FLAG_SCROLLABLE = 16 };
+enum { LV_ALIGN_CENTER, LV_ALIGN_TOP_LEFT, LV_ALIGN_TOP_MID, LV_ALIGN_LEFT_MID, LV_ALIGN_RIGHT_MID, LV_ALIGN_BOTTOM_LEFT, LV_ALIGN_BOTTOM_MID };
+enum { LV_ANIM_OFF, LV_ANIM_ON };
+enum { LV_TEXT_ALIGN_CENTER, LV_BORDER_SIDE_TOP, LV_LABEL_LONG_MODE_WRAP, LV_EVENT_CLICKED };
+#define LV_RADIUS_CIRCLE 0x7FFF
+extern const lv_font_t lv_font_montserrat_12, lv_font_montserrat_14, lv_font_montserrat_16,
+    lv_font_montserrat_20, lv_font_montserrat_22, lv_font_montserrat_24,
+    lv_font_montserrat_32, lv_font_montserrat_48;
+lv_color_t lv_color_hex(uint32_t);
+uint32_t lv_tick_get(void);
+lv_obj_t *lv_screen_active(void);
+lv_obj_t *lv_obj_create(lv_obj_t *);
+lv_obj_t *lv_label_create(lv_obj_t *);
+lv_obj_t *lv_button_create(lv_obj_t *);
+lv_obj_t *lv_bar_create(lv_obj_t *);
+lv_obj_t *lv_arc_create(lv_obj_t *);
+lv_obj_t *lv_qrcode_create(lv_obj_t *);
+void lv_qrcode_set_size(lv_obj_t *, int32_t);
+void lv_qrcode_set_dark_color(lv_obj_t *, lv_color_t);
+void lv_qrcode_set_light_color(lv_obj_t *, lv_color_t);
+void lv_qrcode_set_quiet_zone(lv_obj_t *, bool);
+lv_result_t lv_qrcode_update(lv_obj_t *, const void *, uint32_t);
+void lv_obj_set_size(lv_obj_t *, int32_t, int32_t);
+void lv_obj_set_width(lv_obj_t *, int32_t);
+void lv_obj_set_pos(lv_obj_t *, int32_t, int32_t);
+void lv_obj_align(lv_obj_t *, lv_align_t, int32_t, int32_t);
+void lv_obj_center(lv_obj_t *);
+void lv_obj_add_flag(lv_obj_t *, lv_obj_flag_t);
+void lv_obj_remove_flag(lv_obj_t *, lv_obj_flag_t);
+void lv_obj_remove_style(lv_obj_t *, void *, lv_style_selector_t);
+void lv_obj_add_event_cb(lv_obj_t *, lv_event_cb_t, lv_event_code_t, void *);
+void lv_obj_set_style_bg_color(lv_obj_t *, lv_color_t, lv_style_selector_t);
+void lv_obj_set_style_bg_opa(lv_obj_t *, uint8_t, lv_style_selector_t);
+void lv_obj_set_style_border_color(lv_obj_t *, lv_color_t, lv_style_selector_t);
+void lv_obj_set_style_border_width(lv_obj_t *, int32_t, lv_style_selector_t);
+void lv_obj_set_style_border_side(lv_obj_t *, lv_border_side_t, lv_style_selector_t);
+void lv_obj_set_style_radius(lv_obj_t *, int32_t, lv_style_selector_t);
+void lv_obj_set_style_pad_all(lv_obj_t *, int32_t, lv_style_selector_t);
+void lv_obj_set_style_pad_hor(lv_obj_t *, int32_t, lv_style_selector_t);
+void lv_obj_set_style_shadow_width(lv_obj_t *, int32_t, lv_style_selector_t);
+void lv_obj_set_style_text_color(lv_obj_t *, lv_color_t, lv_style_selector_t);
+void lv_obj_set_style_text_font(lv_obj_t *, const lv_font_t *, lv_style_selector_t);
+void lv_obj_set_style_text_align(lv_obj_t *, lv_text_align_t, lv_style_selector_t);
+void lv_obj_set_style_arc_width(lv_obj_t *, int32_t, lv_style_selector_t);
+void lv_obj_set_style_arc_color(lv_obj_t *, lv_color_t, lv_style_selector_t);
+void lv_label_set_text(lv_obj_t *, const char *);
+void lv_label_set_long_mode(lv_obj_t *, lv_label_long_mode_t);
+void lv_bar_set_range(lv_obj_t *, int32_t, int32_t);
+void lv_bar_set_value(lv_obj_t *, int32_t, lv_anim_enable_t);
+void lv_arc_set_rotation(lv_obj_t *, int32_t);
+void lv_arc_set_bg_angles(lv_obj_t *, int32_t, int32_t);
+void lv_arc_set_range(lv_obj_t *, int32_t, int32_t);
+void lv_arc_set_value(lv_obj_t *, int32_t);
+lv_timer_t *lv_timer_create(lv_timer_cb_t, uint32_t, void *);
+#endif
+"""
+        fw = ROOT / "firmware"
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "lvgl.h").write_text(stub, encoding="utf-8")
+            out = tmp_path / "kiosk.o"
+            subprocess.run(
+                [
+                    str(gcc), "-mcpu=cortex-m55", "-mthumb", "-std=c99", "-Os",
+                    "-Wall", "-Wextra", "-Werror", "-DLAST_LOOK_LVGL_HOST_CHECK=1",
+                    "-I", str(tmp_path),
+                    "-I", str(fw / "include"),
+                    "-I", str(fw / "e84"),
+                    "-I", str(fw / "e84_display"),
+                    "-nostdlib", "-r",
+                    str(fw / "src" / "desk_diff.c"),
+                    str(fw / "src" / "room_fsm.c"),
+                    str(fw / "src" / "sensor_hal.c"),
+                    str(fw / "src" / "protocol_json.c"),
+                    str(fw / "e84" / "room_board.c"),
+                    str(fw / "e84_display" / "last_look_lvgl.c"),
+                    "-o", str(out),
+                ],
+                check=True,
+                timeout=30,
+            )
+            self.assertTrue(out.is_file() and out.stat().st_size > 1000)
 
 
 if __name__ == "__main__":

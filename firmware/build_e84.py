@@ -87,17 +87,69 @@ def verify_hex(path):
         raise ValueError(f"No data or end-of-file record in {path}")
 
 
-def build_mtb(board, tools_dir, workspace):
+def _patch_display_project(app):
+    cm55 = app / "proj_cm55"
+    lv_conf = cm55 / "include" / "lv_conf.h"
+    main_c = cm55 / "source" / "main.c"
+    if not lv_conf.is_file() or not main_c.is_file():
+        raise SystemExit(f"The official LVGL display project is incomplete: {app}")
+
+    # Copy portable C99 core, room_board, and Last Look 4.3" LVGL kiosk into CM55.
+    sources = (
+        *CORE,
+        FIRMWARE / "e84" / "room_board.c",
+        FIRMWARE / "e84_display" / "last_look_lvgl.c",
+    )
+    headers = (
+        *sorted((FIRMWARE / "include").glob("*.h")),
+        FIRMWARE / "e84" / "room_board.h",
+        FIRMWARE / "e84_display" / "last_look_lvgl.h",
+    )
+    for path in sources:
+        shutil.copyfile(path, cm55 / "source" / path.name)
+    for path in headers:
+        shutil.copyfile(path, cm55 / "include" / path.name)
+
+    # Enable native LVGL v9.5 QR code generator and large kiosk fonts in lv_conf.h.
+    conf_text = lv_conf.read_text(encoding="utf-8")
+    for macro in ("LV_USE_QRCODE", "LV_FONT_MONTSERRAT_32", "LV_FONT_MONTSERRAT_48"):
+        old_line = f"#define {macro} 0"
+        new_line = f"#define {macro} 1"
+        if old_line in conf_text:
+            conf_text = conf_text.replace(old_line, new_line, 1)
+        elif new_line not in conf_text:
+            raise ValueError(f"Expected {macro} in {lv_conf}")
+    lv_conf.write_text(conf_text, encoding="utf-8")
+
+    # Replace Infineon's music demo with Last Look's 4.3" Room Kiosk UI in CM55 main.c.
+    main_text = main_c.read_text(encoding="utf-8")
+    if '#include "last_look_lvgl.h"' not in main_text:
+        main_text = main_text.replace('#include "lvgl.h"', '#include "lvgl.h"\n#include "last_look_lvgl.h"', 1)
+    if "lv_demo_music();" in main_text:
+        main_text = main_text.replace("lv_demo_music();", "last_look_lvgl_init();", 1)
+    elif "last_look_lvgl_init();" not in main_text:
+        raise ValueError(f"Could not locate lv_demo_music() hook in {main_c}")
+    # Keep tick delay capped at 20 ms so KitProg3 UART commands stay instant.
+    delay_line = "vTaskDelay(pdMS_TO_TICKS(time_till_next));"
+    capped_delay = "vTaskDelay(pdMS_TO_TICKS(time_till_next > 20U ? 20U : time_till_next));"
+    if delay_line in main_text:
+        main_text = main_text.replace(delay_line, capped_delay, 1)
+    main_c.write_text(main_text, encoding="utf-8")
+
+
+def build_mtb(board, tools_dir, workspace, display=False):
     project_creator, make, env = find_mtb_tools(tools_dir)
     workspace = workspace.resolve()
     workspace.mkdir(parents=True, exist_ok=True)
-    name = f"last-look-{board.lower()}"
+    suffix = "-display" if display else ""
+    app_id = "mtb-example-psoc-edge-gfx-lvgl-demo" if display else "mtb-example-psoc-edge-hello-world"
+    name = f"last-look-{board.lower()}{suffix}"
     app = workspace / name
     marker = app / ".last-look-generated"
     if not app.exists():
         subprocess.run(
             [project_creator, "--board-id", f"KIT_PSE84_EVAL_{board}",
-             "--app-id", "mtb-example-psoc-edge-hello-world", "--user-app-name", name,
+             "--app-id", app_id, "--user-app-name", name,
              "--target-dir", workspace.as_posix()],
             cwd=workspace, env=env, check=True,
         )
@@ -105,12 +157,15 @@ def build_mtb(board, tools_dir, workspace):
     elif not marker.is_file():
         raise SystemExit(f"Refusing to overwrite an existing project: {app}. Choose another --workspace.")
 
-    cm33 = app / "proj_cm33_ns"
-    if not (cm33 / "retarget_io_init.c").is_file() or not (app / "Makefile").is_file():
-        raise SystemExit(f"The official Hello World project is incomplete: {app}")
-    board_sources = tuple(FIRMWARE / "e84" / name for name in ("main.c", "room_board.c", "room_board.h"))
-    for path in (*board_sources, *CORE, *sorted((FIRMWARE / "include").glob("*.h"))):
-        shutil.copyfile(path, cm33 / path.name)
+    if display:
+        _patch_display_project(app)
+    else:
+        cm33 = app / "proj_cm33_ns"
+        if not (cm33 / "retarget_io_init.c").is_file() or not (app / "Makefile").is_file():
+            raise SystemExit(f"The official Hello World project is incomplete: {app}")
+        board_sources = tuple(FIRMWARE / "e84" / name for name in ("main.c", "room_board.c", "room_board.h"))
+        for path in (*board_sources, *CORE, *sorted((FIRMWARE / "include").glob("*.h"))):
+            shutil.copyfile(path, cm33 / path.name)
 
     subprocess.run([make, "build", "TOOLCHAIN=GCC_ARM", "CONFIG=Release"], cwd=app, env=env, check=True)
     combined = app / "build" / "app_combined.hex"
@@ -118,7 +173,8 @@ def build_mtb(board, tools_dir, workspace):
     BUILD.mkdir(exist_ok=True)
     output = BUILD / f"{name}.hex"
     shutil.copyfile(combined, output)
-    print(f"{output} (KIT_PSE84_EVAL_{board}; not flashed)")
+    mode_tag = "4.3\" LVGL Display + UART" if display else "CM33 UART + LED"
+    print(f"{output} (KIT_PSE84_EVAL_{board}, {mode_tag}; not flashed)")
 
 
 if __name__ == "__main__":
@@ -126,6 +182,11 @@ if __name__ == "__main__":
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--board", choices=("EPC2", "EPC4"))
     target.add_argument("--core-only", action="store_true", help="Compile Cortex-M33 objects without ModusToolbox")
+    parser.add_argument(
+        "--display",
+        action="store_true",
+        help="Build the 4.3\" 800x480 MIPI-DSI LVGL touchscreen kiosk (CM55 + QR code + UART)",
+    )
     parser.add_argument("--tools-dir", type=Path, help="Override the installed ModusToolbox tools_X.Y directory")
     parser.add_argument("--workspace", type=Path, default=BUILD / "mtb", help="Generated vendor project directory")
     args = parser.parse_args()
@@ -133,6 +194,6 @@ if __name__ == "__main__":
         if args.core_only:
             build_arm_core()
         else:
-            build_mtb(args.board, args.tools_dir, args.workspace)
+            build_mtb(args.board, args.tools_dir, args.workspace, display=args.display)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"E84 build failed: {error}\n")

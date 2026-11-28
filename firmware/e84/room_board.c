@@ -79,6 +79,11 @@ void room_board_step(uint32_t now, bool advance, bool find)
     sync_booking_clock(previous, now);
 }
 
+const Room *room_board_state(void)
+{
+    return &room;
+}
+
 RoomHardware *room_board_hardware(void)
 {
     return &room.hw;
@@ -99,6 +104,26 @@ unsigned room_board_leds(void)
                  room.desk.status == DESK_UNCERTAIN_CHANGE ||
                  room.desk.status == DESK_SENSOR_UNCERTAIN;
     return alert ? ROOM_LED_RED | ROOM_LED_GREEN : ROOM_LED_GREEN;
+}
+
+const char *room_board_command(uint32_t now, const char *json_line)
+{
+    if (!json_line)
+        return NULL;
+    ProtocolReader local = {0};
+    RoomState previous = room.state;
+    ProtocolReadResult result = PROTOCOL_MORE;
+    for (const unsigned char *p = (const unsigned char *)json_line; *p; ++p) {
+        result = protocol_read(&local, &room, false, *p, reply);
+        if (result != PROTOCOL_MORE)
+            break;
+    }
+    if (result == PROTOCOL_MORE)
+        result = protocol_read(&local, &room, false, '\n', reply);
+    sync_booking_clock(previous, now);
+    if (result == PROTOCOL_FAILURE)
+        return "{\"ok\":false,\"error\":\"RESPONSE_TOO_LONG\"}";
+    return result == PROTOCOL_REPLY ? reply : NULL;
 }
 
 const char *room_board_receive(uint32_t now, unsigned char byte)

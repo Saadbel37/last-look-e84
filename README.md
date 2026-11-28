@@ -13,12 +13,20 @@
    - **Camera Module Connected (`EMPTY_ROOM_AI`):** Opt-in campus mode designed to trigger on-device empty-room checks only after independent empty-room confirmation (simulated in the demo).
 
 ## Repository Structure
-- `firmware/` — Portable C99 room FSM (`room_fsm.c`), 8×8 desk depth diff (`desk_diff.c`), sensor HAL (`sensor_hal.c`), NDJSON protocol (`protocol_json.c`), desktop simulator (`main_sim.c`), Zephyr 4.5 EPC2 target with real on-board silicon drivers (`firmware/zephyr/`), ModusToolbox target (`firmware/e84/`), and unit tests (`firmware/tests/`).
-- `webapp/` — Companion web dashboard (`index.html`, `style.css`, `app.js`) with live E84 silicon telemetry strip and raw NDJSON inspector, KitProg3 auto-detecting HTTP/UART bridge (`bridge.py`), and UART + Playwright E2E tests (`webapp/tests/`).
-- `LIVE_LAB_RUNBOOK.md` — Copy-paste 30-minute Infineon Live Lab checklist, 90-second hardware recording shot list, and 5-minute pitch outline.
+- `firmware/` — Portable C99 room FSM (`room_fsm.c`), 8×8 desk depth diff (`desk_diff.c`), sensor HAL (`sensor_hal.c`), NDJSON protocol (`protocol_json.c`), desktop simulator (`main_sim.c`), Zephyr 4.5 EPC2 target with real on-board silicon drivers (`firmware/zephyr/`), ModusToolbox target (`firmware/e84/`), **4.3" 800×480 MIPI-DSI LVGL v9.5.0 Touchscreen Room Kiosk UI** (`firmware/e84_display/last_look_lvgl.c`), and unit + Cortex-M55 compile tests (`firmware/tests/`).
+- `webapp/` — Companion web dashboard (`index.html`, `style.css`, `app.js`, `qr.js`) featuring a **live interactive 4.3" E84 Touchscreen Kiosk mirror** with real phone-scannable ISO/IEC 18004 rotating QR codes, live E84 silicon telemetry strip, raw NDJSON inspector, KitProg3 auto-detecting HTTP/UART bridge (`bridge.py`), and ISO QR + UART + Playwright E2E tests (`webapp/tests/`).
+- `LIVE_LAB_RUNBOOK.md` — Copy-paste 30-minute Infineon Live Lab checklist (including `--display` Camera-2 showcase), 90-second hardware recording shot list, and 5-minute pitch outline.
 - `last-look-e84-presentation.html` — Interactive 10-slide presentation deck with live FSM simulator, 8×8 desk heatmap, and Live Lab walkthrough.
 - `PROJECT_PLAN.md` — Full architecture specification, state machine, NDJSON protocol, and edge-case analysis.
 - `research/` — Hardware mapping, prior-art analysis, student interaction design, and evaluation notes.
+
+## 4.3" Touchscreen Room Kiosk UI (LVGL v9.5.0 + Live Web Mirror)
+Both the on-board **4.3" 800×480 MIPI-DSI touchscreen** (`firmware/e84_display/last_look_lvgl.c` on Cortex-M55) and the companion dashboard's **4.3" E84 Screen Mirror** render the same 4 color-coded visual screens directly from the C99 room state:
+
+1. **FREE (Green):** Clear room status + instant touch buttons (**Book 30 min** / **Book 60 min** / **Book 120 min**).
+2. **CHECK-IN REQUIRED (Blue):** Real **phone-scannable QR code** (`LASTLOOK:2B:<6-digit-code>`, rotating every 30 s) rendered natively with LVGL `lv_qrcode` on E84 and ISO/IEC 18004 `webapp/qr.js` in the web mirror, paired with the big 6-digit backup code, dynamic 5% countdown bar, and **Tap to Check In**.
+3. **IN USE (Red):** Large circular remaining-time ring (`lv_arc` on E84 / SVG ring in web mirror), check-in method badge, and touch buttons (**Leave Early**, **Simulate Left Item**, **Report Found Item**).
+4. **FREE · CHECK DESK (Amber Alert):** Room immediately turns **FREE** for the next group while displaying a **64-tile 8×8 visual desk map** distinguishing the **blue ignored room laptop** from **glowing amber newly left items**, plus a one-tap **Got It — Clear Alert** button.
 
 ## Quick Start: Local Interactive Demo
 
@@ -65,17 +73,22 @@ west build --no-sysbuild -b kit_pse84_eval/pse846gps2dbzc4a/m33 -d "$project\.bu
 
 Flash only `zephyr.signed.hex` (base `0x70100000`, MCUboot header `0x400`). See the [Zephyr KIT_PSE84_EVAL board guide](https://docs.zephyrproject.org/4.5.0/boards/infineon/kit_pse84_eval/doc/index.html) and [LIVE_LAB_RUNBOOK.md](LIVE_LAB_RUNBOOK.md) for flashing instructions (`SW6 / BOOT SW`: ON, Infineon OpenOCD runner).
 
-### Option 2: ModusToolbox (`EPC2` or `EPC4`)
+### Option 2: ModusToolbox (`EPC2` or `EPC4` — Headless or 4.3" LVGL Touchscreen Kiosk)
 
 Requires [ModusToolbox 3.7+](https://www.infineon.com/design-resources/development-tools/sdk/modustoolbox-software/modustoolbox-offline-installation) and the GNU Arm toolchain:
 
 ```powershell
+# 4.3" 800x480 MIPI-DSI LVGL v9.5.0 Room Kiosk UI (with native phone-scannable QR code on CM55):
+python .\firmware\build_e84.py --board EPC2 --display
+# Or for EPC4 silicon:
+python .\firmware\build_e84.py --board EPC4 --display
+
+# Headless CM33 UART/LED/button build (no display):
 python .\firmware\build_e84.py --board EPC2
-# Use --board EPC4 only if your SOM is marked EPC4:
 python .\firmware\build_e84.py --board EPC4
 ```
 
-This stages Infineon's [PSOC Edge Hello World](https://github.com/Infineon/mtb-example-psoc-edge-hello-world) BSP, builds the application, and copies the combined HEX image to `.build\last-look-epc2.hex` or `.build\last-look-epc4.hex`. Optional flags: `--tools-dir`, `--workspace`.
+With `--display`, `build_e84.py` stages Infineon's [PSOC Edge GFX LVGL Demo](https://github.com/Infineon/mtb-example-psoc-edge-gfx-lvgl-demo) BSP, enables `LV_USE_QRCODE` and Montserrat 32/48 fonts in `proj_cm55/include/lv_conf.h`, wires `firmware/e84_display/last_look_lvgl.c` into `proj_cm55/source/main.c`, and copies the combined HEX image to `.build\last-look-epc2-display.hex` or `.build\last-look-epc4-display.hex`. Without `--display`, it builds the headless Hello World target (`.build\last-look-epc2.hex` / `.build\last-look-epc4.hex`). Optional flags: `--tools-dir`, `--workspace`.
 
 ### On-Board Controls & UART Dashboard
 - **`SW2` (or CAPSENSE button 0):** Demo booking -> Check-in -> Checkout.
@@ -89,7 +102,7 @@ This stages Infineon's [PSOC Edge Hello World](https://github.com/Infineon/mtb-e
   ```
   *(You can also target an explicit port such as `--serial COM4` at 115200 8N1. The bridge automatically skips Zephyr boot banners and retries line synchronization.)*
 
-**Hardware build status:** The EPC2 boot image compiles and MCUboot-signs cleanly with Zephyr 4.5 (`65,684 B` / `2.78%` Flash, `17,112 B` / `12.66%` RAM, `184,899 B` `zephyr.signed.hex`) with real MXCRYPTO TRNG, Bosch BMI270 IMU, I²C0 CAPSENSE/ToF probing, MCWDT watchdog, GPIO buttons, RGB LED, and KitProg3 UART linked, ready for physical flashing in Infineon Live Lab. External 8×8 ToF depth sampling, occupancy sensing, 4.3" MIPI-DSI rendering, and Ethos-U55 empty-room inference remain simulated / planned next steps.
+**Hardware build status:** The EPC2 Zephyr 4.5 boot image compiles and MCUboot-signs cleanly (`65,684 B` / `2.78%` Flash, `17,112 B` / `12.66%` RAM, `184,899 B` `zephyr.signed.hex`) with real MXCRYPTO TRNG, Bosch BMI270 IMU, I²C0 CAPSENSE/ToF probing, MCWDT watchdog, GPIO buttons, RGB LED, and KitProg3 UART linked. The 4.3" 800×480 LVGL v9.5.0 Room Kiosk UI (`firmware/e84_display/last_look_lvgl.c`) cross-compiles cleanly for Cortex-M55 (`-Wall -Wextra -Werror`) and is automated for ModusToolbox (`build_e84.py --display`). Flashing onto live silicon in Infineon Live Lab, physical external 8×8 ToF depth sampling, occupancy sensing, and Ethos-U55 empty-room inference remain simulated / Live Lab validation steps.
 
 ## Running Automated Tests
 
@@ -101,7 +114,7 @@ python .\firmware\build.py
 python -m unittest discover -s .\firmware\tests
 ```
 
-To run the UART bridge unit test and Playwright end-to-end dashboard test (uses Edge on Windows or Chromium on Linux/macOS):
+To run the ISO/IEC 18004 QR verification, UART bridge unit test, and Playwright end-to-end dashboard + 4.3" kiosk test (uses Edge on Windows or Chromium on Linux/macOS):
 
 ```powershell
 python -m pip install --target .\.build\web-tests -r .\webapp\tests\requirements.txt
@@ -109,7 +122,7 @@ $env:PYTHONPATH = (Resolve-Path .\.build\web-tests).Path
 python -m unittest discover -s .\webapp\tests
 ```
 
-*(All **12 automated tests** pass: 10 C99 firmware simulator tests + 1 UART bridge boot-banner test + 1 Playwright mobile/desktop E2E test.)*
+*(All **14 automated tests** pass: 10 C99 firmware simulator tests + 1 Cortex-M55 LVGL v9.5.0 kiosk compile check + 1 ISO/IEC 18004 QR Reed-Solomon & decode verification + 1 UART bridge boot-banner test + 1 Playwright E2E test driving the full 4.3" touchscreen mirror.)*
 
 ## Judging Criteria
 1. **Creativity (10 pts)** — A distinct, memorable solution to a real campus problem.

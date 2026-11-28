@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>Last Look · Campus Room Assistant</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/qr.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -29,6 +30,113 @@
       </div>
     </section>
     <p id="error" role="alert" hidden></p>
+
+    <section class="kiosk-shell" aria-labelledby="kiosk-section-title">
+      <div class="kiosk-chrome">
+        <div>
+          <p class="eyebrow">KIT_PSE84_EVAL · 4.3" Waveshare MIPI-DSI Touchscreen (800×480)</p>
+          <h2 id="kiosk-section-title">On-board visual room kiosk</h2>
+        </div>
+        <div class="kiosk-led-wrap" aria-live="polite">
+          <span class="kiosk-led" id="kiosk-led" aria-hidden="true"></span>
+          <span id="kiosk-led-label">RGB LED: Green (Free)</span>
+        </div>
+      </div>
+
+      <div class="kiosk-bezel" id="kiosk-screen" data-view="free">
+        <div class="kiosk-header" id="kiosk-header">
+          <div class="kiosk-brand">
+            <strong>ROOM 2B</strong>
+            <span>LAST LOOK E84 · SMART CAMPUS</span>
+          </div>
+          <span class="kiosk-pill" id="kiosk-pill">FREE</span>
+          <span class="kiosk-privacy" id="kiosk-privacy">MIC OFF · NO CAMERA · 0 B MEDIA</span>
+        </div>
+
+        <div class="kiosk-stage">
+          <!-- VIEW: FREE -->
+          <div class="kiosk-pane kiosk-left" id="kiosk-left-free">
+            <div class="kiosk-open-ring" aria-hidden="true"><span>OPEN</span></div>
+            <p class="kiosk-title-center">Study Room 2B Ready</p>
+            <p class="kiosk-sub-center">8×8 desk baseline ignores existing room equipment.</p>
+          </div>
+          <div class="kiosk-pane kiosk-right" id="kiosk-right-free">
+            <h3>Walk-In or Book Slot</h3>
+            <p class="kiosk-copy" id="kiosk-free-note">Ready for the next campus study group.</p>
+            <div class="kiosk-btn-stack">
+              <button type="button" class="kiosk-btn k-green" id="kiosk-book-120" disabled>Book 120m (5% = 6m check-in)</button>
+              <button type="button" class="kiosk-btn k-blue" id="kiosk-book-30" disabled>Quick Book 30m (5% = 90s check-in)</button>
+            </div>
+            <p class="kiosk-ticket-bar" id="kiosk-free-ticket" hidden></p>
+          </div>
+
+          <!-- VIEW: WAIT_CHECKIN (Scannable QR + 5% countdown) -->
+          <div class="kiosk-pane kiosk-left kiosk-qr-card" id="kiosk-left-wait" hidden>
+            <svg id="kiosk-qr-svg" class="kiosk-qr-svg" role="img" aria-label="Scannable ISO 18004 QR code for Room 2B check-in"></svg>
+            <p class="kiosk-qr-caption">SCAN QR AT ROOM 2B DOOR</p>
+            <p class="kiosk-qr-payload" id="kiosk-qr-payload">LASTLOOK:2B:------</p>
+          </div>
+          <div class="kiosk-pane kiosk-right" id="kiosk-right-wait" hidden>
+            <p class="kiosk-micro">ROTATING CHECK-IN CODE (30s)</p>
+            <p class="kiosk-big-code" id="kiosk-wait-code">000 000</p>
+            <div class="kiosk-progress-track" aria-hidden="true">
+              <div class="kiosk-progress-fill" id="kiosk-grace-bar"></div>
+            </div>
+            <p class="kiosk-grace-text" id="kiosk-grace-text">6s left (5% window)</p>
+            <div class="kiosk-btn-stack">
+              <button type="button" class="kiosk-btn k-green" id="kiosk-tap-checkin" disabled>Tap to Check In (Touch / CAPSENSE)</button>
+              <button type="button" class="kiosk-btn k-outline" id="kiosk-sim-qr-scan" disabled>Simulate Phone Scanning This QR</button>
+            </div>
+          </div>
+
+          <!-- VIEW: ACTIVE (Circular countdown arc) -->
+          <div class="kiosk-pane kiosk-left" id="kiosk-left-active" hidden>
+            <div class="kiosk-arc-wrap">
+              <svg class="kiosk-arc-svg" viewBox="0 0 160 160" aria-hidden="true">
+                <circle class="kiosk-arc-bg" cx="80" cy="80" r="66"></circle>
+                <circle class="kiosk-arc-fg" id="kiosk-arc-fg" cx="80" cy="80" r="66"></circle>
+              </svg>
+              <div class="kiosk-arc-center">
+                <strong id="kiosk-active-time">02:00</strong>
+                <span>REMAINING</span>
+              </div>
+            </div>
+            <p class="kiosk-sub-center" id="kiosk-active-method">Confirmed on board (Touch / CAPSENSE)</p>
+          </div>
+          <div class="kiosk-pane kiosk-right" id="kiosk-right-active" hidden>
+            <h3>Session Active · Baseline Locked</h3>
+            <div class="kiosk-btn-stack">
+              <button type="button" class="kiosk-btn k-green" id="kiosk-end-early" disabled>End Early &amp; Free Room</button>
+              <button type="button" class="kiosk-btn k-amber" id="kiosk-leave-charger" disabled>Demo: Leave Charger on Desk</button>
+              <button type="button" class="kiosk-btn k-blue" id="kiosk-report-found" disabled hidden>Report Found Item (Floor)</button>
+            </div>
+            <p class="kiosk-ticket-bar" id="kiosk-active-ticket" hidden></p>
+          </div>
+
+          <!-- VIEW: DESK ALERT (8x8 desk map + non-blocking free room) -->
+          <div class="kiosk-pane kiosk-left" id="kiosk-left-alert" hidden>
+            <div class="kiosk-desk-grid" id="kiosk-desk-grid" role="img" aria-label="4.3-inch display 8 by 8 desk baseline and diff map"></div>
+            <p class="kiosk-desk-legend">
+              <span><i class="swatch-laptop"></i> Room laptop (ignored)</span>
+              <span><i class="swatch-item"></i> New item (&gt;12 mm)</span>
+            </p>
+          </div>
+          <div class="kiosk-pane kiosk-right" id="kiosk-right-alert" hidden>
+            <h3 class="k-alert-title" id="kiosk-alert-title">Possible Item Left Behind!</h3>
+            <p class="kiosk-copy" id="kiosk-alert-detail">New desk zones detected. Room remains FREE for the next group.</p>
+            <div class="kiosk-btn-stack">
+              <button type="button" class="kiosk-btn k-amber" id="kiosk-dismiss" disabled>Got It · Dismiss Alert</button>
+              <button type="button" class="kiosk-btn k-green" id="kiosk-alert-book" disabled>Book Room (120m)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kiosk-footer">
+          <span>PSOC Edge E84 CM55 · LVGL v9.5 · SW2: Book/In/End · SW4: Demo Item</span>
+          <span id="kiosk-footer-uptime">Uptime 00:00 · KitProg3 UART 115200</span>
+        </div>
+      </div>
+    </section>
 
     <div class="cards">
       <section class="card" aria-labelledby="booking-title">
