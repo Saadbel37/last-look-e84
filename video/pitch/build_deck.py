@@ -9,7 +9,7 @@ from pptx.oxml.ns import qn
 
 HERE = Path(__file__).resolve().parent
 ASSET_DIR = HERE / "assets"
-OUT_PATH = HERE / "Last_Look_E84_Public_Pitch.pptx"
+OUT_PATH = HERE.parent.parent / "presentation" / "Last_Look_E84_Public_Pitch.pptx"
 
 C_TEAL       = RGBColor(0x0A, 0x82, 0x76)
 C_TEAL_DARK  = RGBColor(0x06, 0x5A, 0x52)
