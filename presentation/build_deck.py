@@ -1,9 +1,4 @@
-"""Build the official Infineon-branded 3-minute Final Pitch Deck for Last Look E84.
-
-Usage: python presentation/build_deck.py <infineon-template.pptx>
-Then add animations: presentation/apply_animations.ps1 -Path <deck.pptx>
-"""
-import sys
+"""Build the standalone Last Look E84 pitch deck without a corporate template."""
 from pathlib import Path
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -13,28 +8,26 @@ from pptx.util import Inches, Pt
 from pptx.oxml.ns import qn
 
 HERE = Path(__file__).resolve().parent
-TEMPLATE_PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "template.pptx"
 ASSET_DIR = HERE / "assets"
-OUT_PATH = HERE / "Last_Look_E84_Final_3min_Presentation.pptx"
+OUT_PATH = HERE / "Last_Look_E84_Public_Pitch.pptx"
 
-# Official Infineon 2023 corporate palette
-C_TEAL       = RGBColor(0x0A, 0x82, 0x76)  # accent1 Ocean Green
+C_TEAL       = RGBColor(0x0A, 0x82, 0x76)
 C_TEAL_DARK  = RGBColor(0x06, 0x5A, 0x52)
 C_TEAL_BG    = RGBColor(0xEE, 0xF7, 0xF6)
 C_TEAL_LINE  = RGBColor(0xC5, 0xE2, 0xDE)
-C_DARK       = RGBColor(0x1D, 0x1D, 0x1D)  # dk1 Charcoal
-C_SLATE      = RGBColor(0x57, 0x53, 0x52)  # accent2
+C_DARK       = RGBColor(0x1D, 0x1D, 0x1D)
+C_SLATE      = RGBColor(0x57, 0x53, 0x52)
 C_MUTED      = RGBColor(0x6E, 0x76, 0x81)
 C_WHITE      = RGBColor(0xFF, 0xFF, 0xFF)
 C_SURFACE    = RGBColor(0xF6, 0xF8, 0xF8)
 C_BORDER     = RGBColor(0xD8, 0xE2, 0xE1)
-C_ORANGE     = RGBColor(0xF9, 0x74, 0x14)  # accent3 Infineon Orange
+C_ORANGE     = RGBColor(0xF9, 0x74, 0x14)
 C_ORANGE_BG  = RGBColor(0xFF, 0xF5, 0xEC)
 C_ORANGE_LN  = RGBColor(0xF7, 0xC9, 0xA6)
 C_BLUE       = RGBColor(0x1D, 0x5F, 0xD6)  # Check-in / Room Laptop blue
 C_BLUE_BG    = RGBColor(0xEE, 0xF4, 0xFF)
 C_BLUE_LN    = RGBColor(0xC2, 0xD6, 0xFA)
-C_LIME       = RGBColor(0x74, 0x99, 0x26)  # accent4 deeper lime for crisp contrast
+C_LIME       = RGBColor(0x74, 0x99, 0x26)
 C_BANNER     = RGBColor(0x0D, 0x22, 0x29)  # Deep technical charcoal-teal
 C_BEZEL      = RGBColor(0x0B, 0x13, 0x20)  # E84 LVGL display dark canvas
 C_BEZEL_CARD = RGBColor(0x13, 0x1F, 0x30)
@@ -44,37 +37,6 @@ C_RED_LED    = RGBColor(0xDC, 0x26, 0x26)
 C_GOLD       = RGBColor(0xFC, 0xD4, 0x42)
 
 FONT = "Arial"
-
-
-def delete_slide(prs: Presentation, index: int) -> None:
-    sldIdLst = prs.slides._sldIdLst
-    sldId = sldIdLst[index]
-    rId = sldId.rId
-    prs.part.drop_rel(rId)
-    sldIdLst.remove(sldId)
-
-
-def clean_layout_footers(prs: Presentation) -> None:
-    """Update leftover Infineon template defaults ('restricted', '18 Mrz 2023') cleanly."""
-    for layout in prs.slide_masters[0].slide_layouts:
-        for shape in layout.shapes:
-            if not shape.has_text_frame:
-                continue
-            name = (shape.name or "").lower()
-            if name == "empower_classification_placeholder":
-                for p in shape.text_frame.paragraphs:
-                    for r in p.runs:
-                        r.text = "public"
-            elif name == "empower_date_placeholder":
-                for p in shape.text_frame.paragraphs:
-                    for r in p.runs:
-                        r.text = "Nov 2026"
-            elif name == "empower_footer_placeholder":
-                for p in shape.text_frame.paragraphs:
-                    if p.runs:
-                        p.runs[0].text = "Last Look E84  |  Smart Campus Room Assistant  |  challenge_01 · infineon"
-                        for extra in p.runs[1:]:
-                            extra.text = ""
 
 
 def tag_shapes(shapes, group: int, effect: str = "fade") -> None:
@@ -116,19 +78,11 @@ def set_notes(slide, text: str) -> None:
 
 
 def set_slide_title(slide, title_text: str) -> None:
-    title = slide.shapes.title
-    title.text = ""
-    tf = title.text_frame
-    tf.word_wrap = True
-    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    p = tf.paragraphs[0]
-    p.alignment = PP_ALIGN.LEFT
-    run = p.add_run()
-    run.text = title_text
-    run.font.name = FONT
-    run.font.size = Pt(22.5)
-    run.font.bold = True
-    run.font.color.rgb = C_DARK
+    add_text(slide, 0.37, 0.17, 12.59, 0.23, "LAST LOOK E84  /  SMART CAMPUS",
+             size=10, color=C_TEAL_DARK, bold=True)
+    add_text(slide, 0.37, 0.42, 12.59, 0.55, title_text,
+             size=24, bold=True, valign=MSO_ANCHOR.MIDDLE)
+    add_rect(slide, 0.37, 1.02, 12.59, 0.02, fill=C_TEAL_LINE, rounded=False)
 
 
 def add_rect(slide, x, y, w, h, fill, border=None, border_pt=1.0, rounded=True, radius=0.06):
@@ -248,87 +202,46 @@ def add_picture_fit(slide, img_path: Path, x, y, max_w, max_h):
 
 
 def build_deck() -> None:
-    prs = Presentation(str(TEMPLATE_PATH))
-    clean_layout_footers(prs)
-
-    # Keep starter Slide 1 (Presentation title 1); remove starter Slides 2..4
-    for idx in reversed(range(1, len(prs.slides))):
-        delete_slide(prs, idx)
-
-    layout_title_only = prs.slide_masters[0].slide_layouts[3]  # Title Only
-    layout_final = prs.slide_masters[0].slide_layouts[17]      # Final
+    prs = Presentation()
+    prs.slide_width = Inches(40 / 3)
+    prs.slide_height = Inches(7.5)
+    prs.core_properties.title = "Last Look E84 | 3-minute pitch"
+    prs.core_properties.author = "Last Look E84 Team"
+    prs.core_properties.last_modified_by = "Last Look E84 Team"
+    prs.core_properties.comments = ""
+    blank = prs.slide_layouts[6]
 
     # =========================================================================
     # SLIDE 1 — COVER (0:00–0:15 · 15 s)
     # =========================================================================
-    s1 = prs.slides[0]
-    add_pill(s1, 0.68, 4.10, 4.45, 0.34, "CHALLENGE_01 · INFINEON   |   >CAMPUS_COMPILE", C_TEAL, C_WHITE, size=10.5)
+    s1 = prs.slides.add_slide(blank)
+    s1.background.fill.solid()
+    s1.background.fill.fore_color.rgb = C_BEZEL
 
-    # Use existing Title & Subtitle placeholders cleanly
-    title_ph = None
-    sub_ph = None
-    for sh in s1.shapes:
-        if sh.is_placeholder:
-            pt = sh.placeholder_format.idx
-            if pt == 0:
-                title_ph = sh
-            elif pt == 1:
-                sub_ph = sh
+    add_rect(s1, 8.29, 1.32, 4.10, 4.92, fill=C_BEZEL_CARD, border=C_TEAL_DARK)
+    add_text(s1, 8.63, 1.58, 3.42, 0.30, "ROOM 2B  /  8×8 DESK MAP", size=12, color=C_WHITE, bold=True)
+    for row in range(8):
+        for col in range(8):
+            add_rect(s1, 8.66 + col * 0.425, 2.03 + row * 0.425, 0.37, 0.37, fill=C_BEZEL_CELL)
+    add_text(s1, 8.63, 5.65, 3.42, 0.28, "Baseline in blue. New item in amber.", size=11, color=C_TEAL_BG)
 
-    if title_ph is not None:
-        title_ph.left = Inches(0.68)
-        title_ph.top = Inches(4.52)
-        title_ph.width = Inches(9.35)
-        title_ph.height = Inches(1.38)
-        tf = title_ph.text_frame
-        tf.clear()
-        tf.word_wrap = True
-        p1 = tf.paragraphs[0]
-        r1 = p1.add_run()
-        r1.text = "Last Look E84"
-        r1.font.name = FONT
-        r1.font.size = Pt(44)
-        r1.font.bold = True
-        r1.font.color.rgb = C_DARK
-
-        p2 = tf.add_paragraph()
-        p2.space_before = Pt(4)
-        r2 = p2.add_run()
-        r2.text = "Privacy-First Smart Campus Room Assistant"
-        r2.font.name = FONT
-        r2.font.size = Pt(22)
-        r2.font.bold = False
-        r2.font.color.rgb = C_TEAL
-
-    if sub_ph is not None:
-        sub_ph.left = Inches(0.68)
-        sub_ph.top = Inches(6.02)
-        sub_ph.width = Inches(9.35)
-        sub_ph.height = Inches(0.85)
-        tf = sub_ph.text_frame
-        tf.clear()
-        tf.word_wrap = True
-        p1 = tf.paragraphs[0]
-        r1 = p1.add_run()
-        r1.text = "Built & Verified on Infineon KIT_PSE84_EVAL_EPC2 (PSOC™ Edge E84)"
-        r1.font.name = FONT
-        r1.font.size = Pt(14)
-        r1.font.bold = True
-        r1.font.color.rgb = C_SLATE
-
-        p2 = tf.add_paragraph()
-        p2.space_before = Pt(3)
-        r2 = p2.add_run()
-        r2.text = "github.com/Saadbel37/last-look-e84   ·   Mic OFF  ·  Camera-Optional  ·  0 B Media"
-        r2.font.name = FONT
-        r2.font.size = Pt(12.5)
-        r2.font.color.rgb = C_MUTED
-
-    tag_shapes([s1.shapes[i] for i in range(len(s1.shapes)) if s1.shapes[i].shape_type == 1 and not s1.shapes[i].is_placeholder][-1:], 1, "zoom")
-    if title_ph is not None:
-        tag_shapes([title_ph], 2, "rise")
-    if sub_ph is not None:
-        tag_shapes([sub_ph], 3, "fade")
+    m = mark(s1)
+    add_pill(s1, 0.75, 1.40, 3.12, 0.36, ">CAMPUS_COMPILE  /  CHALLENGE 01", C_TEAL_DARK, size=10.5)
+    anim(s1, m, 1, "fade")
+    m = mark(s1)
+    add_text(s1, 0.75, 2.10, 7.30, 1.06, "Last Look E84", size=54, color=C_WHITE, bold=True)
+    add_text(s1, 0.75, 3.31, 7.30, 0.88, "Privacy-first room assistant\nfor campus study spaces", size=23, color=C_TEAL_BG)
+    anim(s1, m, 2, "rise")
+    m = mark(s1)
+    for row, col in ((1, 2), (1, 3), (1, 4), (2, 2), (2, 3), (2, 4)):
+        add_rect(s1, 8.66 + col * 0.425, 2.03 + row * 0.425, 0.37, 0.37, fill=C_BLUE)
+    anim(s1, m, 3, "cellzoom")
+    m = mark(s1)
+    for col in (4, 5):
+        add_rect(s1, 8.66 + col * 0.425, 2.03 + 3 * 0.425, 0.37, 0.37, fill=C_ORANGE)
+    add_pill(s1, 0.75, 4.62, 3.70, 0.42, "MIC OFF  ·  CAMERA OPTIONAL  ·  0 B MEDIA", C_TEAL_DARK, size=10.5)
+    add_text(s1, 0.75, 5.67, 6.95, 0.30, "Built for KIT_PSE84_EVAL_EPC2", size=12.5, color=C_TEAL_BG)
+    anim(s1, m, 4, "fade")
     set_transition(s1, "fade")
 
     set_notes(s1, """[0:00 - 0:10 | 10 sec]
@@ -338,7 +251,7 @@ In three minutes: ghost bookings and forgotten items, solved with zero microphon
     # =========================================================================
     # SLIDE 2 — PROBLEM (0:15–0:40 · 25 s)
     # =========================================================================
-    s2 = prs.slides.add_slide(layout_title_only)
+    s2 = prs.slides.add_slide(blank)
     set_slide_title(s2, "Who suffers: students & staff lose rooms and items daily")
     set_transition(s2, "push")
 
@@ -389,7 +302,7 @@ Cameras could solve it — but GDPR and student trust rule them out.""")
     # =========================================================================
     # SLIDE 3 — DYNAMIC 5% CHECK-IN + ON-CHIP QR (0:40–1:05 · 25 s)
     # =========================================================================
-    s3 = prs.slides.add_slide(layout_title_only)
+    s3 = prs.slides.add_slide(blank)
     set_slide_title(s3, "Dynamic 5% check-in + on-chip QR eliminates ghost bookings")
     set_transition(s3, "push")
     m = mark(s3)
@@ -455,7 +368,7 @@ Scan it or tap CAPSENSE. A wrong or expired code is rejected, a no-show auto-rel
     # =========================================================================
     # SLIDE 4 — CAMERA-OPTIONAL BY HARDWARE (1:05–1:30 · 25 s)
     # =========================================================================
-    s4 = prs.slides.add_slide(layout_title_only)
+    s4 = prs.slides.add_slide(blank)
     set_slide_title(s4, "Camera-optional by hardware: campuses choose the privacy mode")
     set_transition(s4, "push")
 
@@ -513,7 +426,7 @@ Mic off, zero bytes of media, and alerts never block the room.""")
     # =========================================================================
     # SLIDE 5 — STRESS TEST: EXISTING LAPTOP VS. SECOND ITEM (1:30–1:55 · 25 s)
     # =========================================================================
-    s5 = prs.slides.add_slide(layout_title_only)
+    s5 = prs.slides.add_slide(blank)
     set_slide_title(s5, "Stress test: pre-existing room laptop vs. forgotten charger")
     set_transition(s5, "push")
 
@@ -611,7 +524,7 @@ The student sees the map, taps Got it, and the room stays free. Unsure readings 
     # =========================================================================
     # SLIDE 6 — 60-S DEMO: ONE ROOM END TO END (1:37–2:02 · 25 s)
     # =========================================================================
-    sd = prs.slides.add_slide(layout_title_only)
+    sd = prs.slides.add_slide(blank)
     set_slide_title(sd, "60-s demo: one room end to end — mistakes handled")
     set_transition(sd, "push")
     demo_tiles = [
@@ -659,11 +572,11 @@ To be clear: tiles one and two are Live Lab photos; three to six are the same C9
     # =========================================================================
     # SLIDE 6 — REAL SILICON PROOF (1:55–2:25 · 30 s)
     # =========================================================================
-    s6 = prs.slides.add_slide(layout_title_only)
+    s6 = prs.slides.add_slide(blank)
     set_slide_title(s6, "Real silicon proof: flashed & live on KIT_PSE84_EVAL_EPC2")
     set_transition(s6, "push")
 
-    # Left visual collage container: 2 screen close-ups stacked + full physical board with Blue LED
+    # Left: two touchscreen close-ups.
     # Top-left: Real 4.3" OPEN display
     m = mark(s6)
     add_rect(s6, 0.37, 1.32, 3.74, 2.64, fill=C_BEZEL, border=C_TEAL, border_pt=1.5, rounded=True, radius=0.04)
@@ -678,13 +591,13 @@ To be clear: tiles one and two are Live Lab photos; three to six are the same C9
              size=10, color=RGBColor(0x93, 0xC5, 0xFD), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
     anim(s6, m, 1, "fadezoom")
 
-    # Middle: Full physical KIT_PSE84_EVAL_EPC2 board with EVK display & glowing Blue LED
+    # Middle: Live Lab touchscreen and eval board detail.
     m = mark(s6)
     add_rect(s6, 4.28, 1.32, 3.68, 5.46, fill=C_BEZEL, border=C_TEAL, border_pt=1.8, rounded=True, radius=0.04)
-    add_pill(s6, 4.50, 1.50, 3.24, 0.32, "INFINEON LIVE LAB · REAL HARDWARE", C_TEAL, C_WHITE, size=10)
+    add_pill(s6, 4.50, 1.50, 3.24, 0.32, "LIVE LAB · REAL HARDWARE", C_TEAL, C_WHITE, size=10)
     add_picture_fit(s6, ASSET_DIR / "real_e84_qr_board.png", 4.44, 1.94, 3.36, 3.82)
     add_text(s6, 4.44, 5.84, 3.36, 0.82,
-             "Physical KIT_PSE84_EVAL_EPC2\n(PSE846GPS2DBZC4A) running Last Look E84.\nEVK Display QR + Blue status LED live.",
+             "Physical KIT_PSE84_EVAL_EPC2\n(PSE846GPS2DBZC4A) running Last Look E84.\n4.3-inch EVK display showing check-in QR.",
              size=10.5, color=RGBColor(0xE2, 0xE8, 0xF0), align=PP_ALIGN.CENTER, line_spacing=1.22)
     anim(s6, m, 2, "zoom")
 
@@ -720,7 +633,7 @@ Plus a 65 KB MCUboot-signed Zephyr image with TRNG, BMI270, watchdog and UART �
     # =========================================================================
     # SLIDE 7 — ARCHITECTURE & HONEST HARDWARE SPLIT (2:25–2:48 · 23 s)
     # =========================================================================
-    s7 = prs.slides.add_slide(layout_title_only)
+    s7 = prs.slides.add_slide(blank)
     set_slide_title(s7, "One portable C99 core — honest silicon vs. simulation split")
     set_transition(s7, "push")
 
@@ -780,7 +693,7 @@ External services: none — no cloud, no LLM APIs.""")
     # =========================================================================
     # SLIDE 9 — RUBRIC SCORECARD (2:45–2:58 · 13 s)
     # =========================================================================
-    sr = prs.slides.add_slide(layout_title_only)
+    sr = prs.slides.add_slide(blank)
     set_slide_title(sr, "How we meet the 6 judging criteria")
     set_transition(sr, "push")
     columns = [
@@ -825,39 +738,32 @@ External services: none — no cloud, no LLM APIs.""")
 Against your six criteria: specific users and need; an unexpected camera-optional idea; scan-or-tap that handles mistakes; a full scenario on one state machine; seven board capabilities with clear roles; and every decision made on the device.""")
 
     # =========================================================================
-    # SLIDE 8 — OFFICIAL INFINEON FINAL CLOSING SLIDE (2:48–3:00 · 12 s)
+    # CLOSING SLIDE
     # =========================================================================
-    s8 = prs.slides.add_slide(layout_final)
+    s8 = prs.slides.add_slide(blank)
+    s8.background.fill.solid()
+    s8.background.fill.fore_color.rgb = C_BEZEL
     set_transition(s8, "fade")
-    # Logo protection zone on Final layout is x=3.20..10.13, y=2.10..5.48. Keep it 100% clear!
     m = mark(s8)
-    add_text(s8, 0.68, 0.52, 11.97, 0.62, "Last Look E84", size=38, color=C_DARK, bold=True, align=PP_ALIGN.CENTER)
-    anim(s8, m, 1, "fadezoom")
+    add_pill(s8, 0.75, 1.67, 2.12, 0.37, "LAST LOOK E84", C_TEAL_DARK, size=11)
+    add_text(s8, 0.75, 2.36, 7.20, 1.67, "Free rooms faster.\nRecover items privately.",
+             size=37, color=C_WHITE, bold=True, line_spacing=1.07)
+    anim(s8, m, 1, "rise")
     m = mark(s8)
-    add_text(s8, 0.68, 1.18, 11.97, 0.48, "Free rooms faster.  Recover items privately.  Zero cameras required.",
-             size=18, color=C_TEAL, bold=True, align=PP_ALIGN.CENTER)
-    anim(s8, m, 2, "rise")
-
-    # Bottom bar below logo protection (y=5.62..6.95) + scannable GitHub QR on right (x=11.45)
+    add_text(s8, 0.75, 4.38, 7.20, 0.44, "Zero cameras required.", size=22, color=C_GREEN_LIVE, bold=True)
+    add_text(s8, 0.75, 5.33, 7.20, 0.74, "Thank you  /  Questions & live demo\ngithub.com/Saadbel37/last-look-e84",
+             size=14, color=C_TEAL_BG)
+    anim(s8, m, 2, "fade")
     m = mark(s8)
-    add_rect(s8, 0.68, 5.74, 10.35, 1.14, fill=C_TEAL_BG, border=C_TEAL_LINE, border_pt=1.2, rounded=True, radius=0.10)
-    add_text(s8, 0.96, 5.88, 9.80, 0.40, "Thank you — Questions & Live Demo", size=19, color=C_DARK, bold=True)
-    add_text(s8, 0.96, 6.32, 9.80, 0.42,
-             "Code, Zephyr & ModusToolbox builds, 14 tests & demo video:   github.com/Saadbel37/last-look-e84",
-             size=13, color=C_TEAL_DARK, bold=True)
-    anim(s8, m, 3, "wipe")
-
-    # Crisp scannable GitHub QR code bottom-right (outside logo protection box x>10.13, y>5.48)
-    m = mark(s8)
-    add_rect(s8, 11.30, 5.44, 1.50, 1.50, fill=C_WHITE, border=C_TEAL, border_pt=1.4, rounded=True, radius=0.06)
-    add_picture_fit(s8, ASSET_DIR / "github_qr.png", 11.38, 5.52, 1.34, 1.34)
-    add_text(s8, 11.24, 6.96, 1.62, 0.26, "Scan for GitHub Repo", size=9.5, color=C_SLATE, bold=True, align=PP_ALIGN.CENTER)
-    anim(s8, m, 4, "pop")
+    add_rect(s8, 8.72, 1.74, 3.63, 4.02, fill=C_WHITE, border=C_TEAL, border_pt=1.4)
+    add_picture_fit(s8, ASSET_DIR / "github_qr.png", 9.13, 2.00, 2.81, 2.81)
+    add_text(s8, 8.95, 4.96, 3.17, 0.28, "SCAN FOR THE PROJECT", size=13, color=C_TEAL_DARK, bold=True, align=PP_ALIGN.CENTER)
+    add_text(s8, 8.95, 5.28, 3.17, 0.27, "Code, build instructions and demo videos", size=10, color=C_SLATE, align=PP_ALIGN.CENTER)
+    anim(s8, m, 3, "pop")
 
     set_notes(s8, """[2:58 - 3:05 | 7 sec]
 Last Look E84: free rooms faster, recover items privately. Scan for the repo — thank you!""")
 
-    # Save to both repo & session files folder
     prs.save(str(OUT_PATH))
     print(f"Saved {len(prs.slides)} slides to {OUT_PATH}")
 

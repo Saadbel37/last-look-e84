@@ -14,3 +14,4 @@ video/master_audio.wav
 /presentation/template.pptx
 ~$*.pptx
 /presentation/*.pptx
+!/presentation/Last_Look_E84_Public_Pitch.pptx

@@ -9,7 +9,7 @@
 
 | What | File |
 |---|---|
-| 🎤 **Final 3-minute pitch deck** (10 slides, auto-play animations, timed speaker notes) — animated preview (52 s) | [`presentation/animated-preview.mp4`](presentation/animated-preview.mp4) |
+| 🎤 **Final 3-minute pitch deck** (10 slides with animations and timed speaker notes) | [Download PowerPoint](https://raw.githubusercontent.com/Saadbel37/last-look-e84/main/presentation/Last_Look_E84_Public_Pitch.pptx) · [Watch animated preview](presentation/animated-preview.mp4) |
 | 🔌 **Real E84 hardware recording** (Infineon Live Lab, 4.3" display: OPEN screen) | [`video/real-e84-hardware-live.mp4`](video/real-e84-hardware-live.mp4) |
 | 🔁 Full end-to-end loop driven by the C99 firmware (web mirror) | [`video/live-firmware-demo.mp4`](video/live-firmware-demo.mp4) |
 | 📱 Vertical explainer Short (42.7 s) | [`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4) |
@@ -55,7 +55,7 @@
 ## Repository Structure
 - `firmware/` — Portable C99 room FSM (`room_fsm.c`), 8×8 desk depth diff (`desk_diff.c`), sensor HAL (`sensor_hal.c`), NDJSON protocol (`protocol_json.c`), desktop simulator (`main_sim.c`), Zephyr 4.5 EPC2 target with real on-board silicon drivers (`firmware/zephyr/`), ModusToolbox target (`firmware/e84/`), **4.3" 800×480 MIPI-DSI LVGL v9.5.0 Touchscreen Room Kiosk UI** (`firmware/e84_display/last_look_lvgl.c`), and unit + Cortex-M55 compile tests (`firmware/tests/`).
 - `webapp/` — Companion web dashboard (`index.html`, `style.css`, `app.js`, `qr.js`) featuring a **live interactive 4.3" E84 Touchscreen Kiosk mirror** with real phone-scannable ISO/IEC 18004 rotating QR codes, live E84 silicon telemetry strip, raw NDJSON inspector, KitProg3 auto-detecting HTTP/UART bridge (`bridge.py`), and ISO QR + UART + Playwright E2E tests (`webapp/tests/`).
-- `presentation/` — Final **3-minute pitch deck**: 52 s animated preview (`animated-preview.mp4`), 10-slide overview (`slides-overview.png`), deck generator (`build_deck.py <template.pptx>`, python-pptx; the corporate slide template itself is not published) and PowerPoint COM animation script (`apply_animations.ps1 -Path <deck.pptx> [-Mp4 <preview.mp4>]`).
+- `presentation/` — Standalone **3-minute pitch deck**, animated preview, and 10-slide overview. To rebuild without a template, run `python .\presentation\build_deck.py` (requires `python-pptx` and Pillow), then `.\presentation\apply_animations.ps1 -Path (Resolve-Path .\presentation\Last_Look_E84_Public_Pitch.pptx)` (requires PowerPoint on Windows).
 - `video/` — Real E84 Live Lab hardware recording (`real-e84-hardware-live.mp4`), full C99-firmware end-to-end demo loop (`live-firmware-demo.mp4`), and the vertical 1080×1920 9:16 demo YouTube Short ([`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4), 42.7 s) plus its deterministic HTML5 Canvas motion-graphics studio (`studio.html`), neural voiceover & ducked dark-tech audio pipeline (`generate_voice.py`, `build_audio.py`), board cutout script (`extract_board.py`), MP4 renderer (`render_short.py`), and 8-frame storyboard ([`video/qa_contact_sheet.png`](video/qa_contact_sheet.png)).
 - `LIVE_LAB_RUNBOOK.md` — Copy-paste 30-minute Infineon Live Lab checklist (including `--display` Camera-2 showcase), 90-second hardware recording shot list, and 5-minute pitch outline.
 - `last-look-e84-presentation.html` — Interactive 10-slide presentation deck with live FSM simulator, 8×8 desk heatmap, and Live Lab walkthrough.
