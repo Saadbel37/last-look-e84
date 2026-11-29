@@ -3,6 +3,46 @@
 **Challenge:** `challenge_01 · infineon` (`>campus_compile`) — Smart Campus Room Assistant  
 **Hardware:** Infineon PSOC™ Edge E84 Evaluation Kit (`KIT_PSE84_EVAL`), accessed locally or via Infineon Live Lab (`simulated signals OK`, `remote hardware`)
 
+> **Free rooms faster. Recover items privately. Zero cameras required.**
+
+## For Judges — Start Here
+
+| What | File |
+|---|---|
+| 🎤 **Final 3-minute pitch deck** (10 slides, auto-play animations, timed speaker notes) — animated preview (52 s) | [`presentation/animated-preview.mp4`](presentation/animated-preview.mp4) |
+| 🔌 **Real E84 hardware recording** (Infineon Live Lab, 4.3" display: OPEN screen) | [`video/real-e84-hardware-live.mp4`](video/real-e84-hardware-live.mp4) |
+| 🔁 Full end-to-end loop driven by the C99 firmware (web mirror) | [`video/live-firmware-demo.mp4`](video/live-firmware-demo.mp4) |
+| 📱 Vertical explainer Short (42.7 s) | [`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4) |
+| 🧪 Run it yourself in 2 commands | [Quick Start](#quick-start-local-interactive-demo) |
+
+![Final 3-minute pitch deck — 10 slides](presentation/slides-overview.png)
+
+### Problems → Solutions
+| Problem (who suffers) | Our solution on the E84 |
+|---|---|
+| **Ghost bookings** — students hunting rooms find them booked but empty | Check-in window = **5% of booking** (30 min → 1 m 30 s); rotating on-chip QR / 6-digit code or `SW2`/CAPSENSE tap; no-show **auto-releases** to FREE |
+| **Early finishes** — freed rooms still look busy | One-tap **Leave Early** frees the room instantly |
+| **Forgotten chargers & bags** — noticed too late | **8×8 desk depth diff** (baseline at check-in vs. checkout): pre-existing room laptop ignored, only new items flagged |
+| **Floor / under-table items** the sensor can't see | Next group taps **Report found item** → anonymous local Found Ticket linked to the previous slot |
+| **Privacy / GDPR** — no cameras or microphones | `PRIVACY_STRICT` default: mic off, no camera, **0 B media**; AI mode only if a camera module is physically plugged in |
+| **Mistakes** | Wrong/expired code rejected (`INVALID_CHECKIN_TOKEN`) with retry; false alert dismissed in one tap; neutral "check desk" wording, never blame |
+
+### How we meet the 6 judging criteria
+| # | Criterion | Evidence |
+|---|---|---|
+| 01 | Problem | Specific users (students, library staff, next group); three daily pains + GDPR constraint — slide 2 |
+| 02 | Idea | A "last look" at the desk: depth baseline vs. checkout diff; camera optional by hardware plug, not by policy — slides 3–5 |
+| 03 | Ease of use | Scan or tap — no app, no login; LED + screen feedback at every step; self-healing mistakes — slide 6 |
+| 04 | Working scenario | Book → QR → In use → Desk check → Dismiss → FREE on one C99 state machine — slide 6, [`video/`](video/) |
+| 05 | Capabilities | 4.3" touch display, MXCRYPTO TRNG, `SW2`/`SW4` + CAPSENSE, RGB LED, BMI270 IMU, MCWDT watchdog, KitProg3 UART — slide 7 |
+| 06 | On-board logic | FSM, 5% timer, token check and desk diff run in C99 on the E84; the laptop only mirrors state — slide 8 |
+
+### What is real vs. simulated (honest split)
+- **Real on `KIT_PSE84_EVAL_EPC2` (Live Lab):** firmware flashed and running; 4.3" LVGL display showing the **OPEN** screen and the **CHECK-IN QR** screen (code `690 321`).
+- **C99 firmware mirror:** IN USE, CHECK DESK, FREE AGAIN and Found Ticket states are driven by the same C99 core in the web mirror ([`video/live-firmware-demo.mp4`](video/live-firmware-demo.mp4)).
+- **Simulated:** 8×8 ToF depth values, occupancy, Ethos-U55 empty-room AI.
+- **External services:** **None** — 0 cloud, 0 LLM APIs, 0 B media stored.
+
 ## Overview
 **Last Look E84** is a privacy-first campus study room assistant built for the Infineon `KIT_PSE84_EVAL`. It tackles three everyday campus study-room problems in one end-to-end system, with **microphones permanently disabled** and a **camera-optional hardware architecture**:
 
@@ -15,7 +55,8 @@
 ## Repository Structure
 - `firmware/` — Portable C99 room FSM (`room_fsm.c`), 8×8 desk depth diff (`desk_diff.c`), sensor HAL (`sensor_hal.c`), NDJSON protocol (`protocol_json.c`), desktop simulator (`main_sim.c`), Zephyr 4.5 EPC2 target with real on-board silicon drivers (`firmware/zephyr/`), ModusToolbox target (`firmware/e84/`), **4.3" 800×480 MIPI-DSI LVGL v9.5.0 Touchscreen Room Kiosk UI** (`firmware/e84_display/last_look_lvgl.c`), and unit + Cortex-M55 compile tests (`firmware/tests/`).
 - `webapp/` — Companion web dashboard (`index.html`, `style.css`, `app.js`, `qr.js`) featuring a **live interactive 4.3" E84 Touchscreen Kiosk mirror** with real phone-scannable ISO/IEC 18004 rotating QR codes, live E84 silicon telemetry strip, raw NDJSON inspector, KitProg3 auto-detecting HTTP/UART bridge (`bridge.py`), and ISO QR + UART + Playwright E2E tests (`webapp/tests/`).
-- `video/` — Vertical 1080×1920 9:16 demo YouTube Short ([`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4), 42.7 s) plus its deterministic HTML5 Canvas motion-graphics studio (`studio.html`), neural voiceover & ducked dark-tech audio pipeline (`generate_voice.py`, `build_audio.py`), board cutout script (`extract_board.py`), MP4 renderer (`render_short.py`), and 8-frame storyboard ([`video/qa_contact_sheet.png`](video/qa_contact_sheet.png)).
+- `presentation/` — Final **3-minute pitch deck**: 52 s animated preview (`animated-preview.mp4`), 10-slide overview (`slides-overview.png`), deck generator (`build_deck.py <template.pptx>`, python-pptx; the corporate slide template itself is not published) and PowerPoint COM animation script (`apply_animations.ps1 -Path <deck.pptx> [-Mp4 <preview.mp4>]`).
+- `video/` — Real E84 Live Lab hardware recording (`real-e84-hardware-live.mp4`), full C99-firmware end-to-end demo loop (`live-firmware-demo.mp4`), and the vertical 1080×1920 9:16 demo YouTube Short ([`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4), 42.7 s) plus its deterministic HTML5 Canvas motion-graphics studio (`studio.html`), neural voiceover & ducked dark-tech audio pipeline (`generate_voice.py`, `build_audio.py`), board cutout script (`extract_board.py`), MP4 renderer (`render_short.py`), and 8-frame storyboard ([`video/qa_contact_sheet.png`](video/qa_contact_sheet.png)).
 - `LIVE_LAB_RUNBOOK.md` — Copy-paste 30-minute Infineon Live Lab checklist (including `--display` Camera-2 showcase), 90-second hardware recording shot list, and 5-minute pitch outline.
 - `last-look-e84-presentation.html` — Interactive 10-slide presentation deck with live FSM simulator, 8×8 desk heatmap, and Live Lab walkthrough.
 - `PROJECT_PLAN.md` — Full architecture specification, state machine, NDJSON protocol, and edge-case analysis.
@@ -141,9 +182,7 @@ python -m unittest discover -s .\webapp\tests
 *(All **14 automated tests** pass: 10 C99 firmware simulator tests + 1 Cortex-M55 LVGL v9.5.0 kiosk compile check + 1 ISO/IEC 18004 QR Reed-Solomon & decode verification + 1 UART bridge boot-banner test + 1 Playwright E2E test driving the full 4.3" touchscreen mirror.)*
 
 ## Judging Criteria
-1. **Creativity (10 pts)** — A distinct, memorable solution to a real campus problem.
-2. **User Interaction (10 pts)** — Effortless student flow, fast false-alarm resolution, and a meaningful live choice during a 60-second demo.
-3. **Board Use (10 pts)** — Honest, verifiable use of real `KIT_PSE84_EVAL` capabilities, clearly separating what runs natively on the E84 from what is simulated.
+Scored on 6 criteria (0–5 each), grouped as **Creativity** (01 Problem, 02 Idea), **Quality of Interaction** (03 Ease of use, 04 Working scenario — tiebreaker) and **Use of the Board** (05 Capabilities, 06 On-board logic). See [How we meet the 6 judging criteria](#how-we-meet-the-6-judging-criteria) and slide 9 of the deck.
 
 ## Key Design Stress-Test Question
 > *"A laptop was already on the desk before the meeting. A second item was left behind during it. What can our prototype reliably detect, and what will the student see?"*

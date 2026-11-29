@@ -10,3 +10,7 @@ video/beat_*.mp3
 video/beat_*.wav
 video/master_audio.wav
 
+/Presentation1.pptx
+/presentation/template.pptx
+~$*.pptx
+/presentation/*.pptx
