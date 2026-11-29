@@ -7,12 +7,13 @@
 
 ## For Judges — Start Here
 
+**[▶ Watch the Last Look E84 demo (43 seconds)](video/last-look-e84-short.mp4)**
+
 | What | File |
 |---|---|
 | 🎤 **Final 3-minute pitch deck** (10 slides with animations and timed speaker notes) | [Download PowerPoint](https://raw.githubusercontent.com/Saadbel37/last-look-e84/main/presentation/Last_Look_E84_Public_Pitch.pptx) · [Watch animated preview](video/pitch/animated-preview.mp4) |
 | 🔌 **Real E84 hardware recording** (Infineon Live Lab, 4.3" display: OPEN screen) | [`video/real-e84-hardware-live.mp4`](video/real-e84-hardware-live.mp4) |
 | 🔁 Full end-to-end loop driven by the C99 firmware (web mirror) | [`video/live-firmware-demo.mp4`](video/live-firmware-demo.mp4) |
-| 📱 Vertical explainer Short (42.7 s) | [`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4) |
 | 🧪 Run it yourself in 2 commands | [Quick Start](#quick-start-local-interactive-demo) |
 
 ![Final 3-minute pitch deck — 10 slides](video/pitch/slides-overview.png)
@@ -63,10 +64,10 @@
 - `PROJECT_PLAN.md` — Full architecture specification, state machine, NDJSON protocol, and edge-case analysis.
 - `research/` — Hardware mapping, prior-art analysis, student interaction design, and evaluation notes.
 
-## Demo Video (YouTube Short)
-Watch or download the finished vertical **1080×1920** hardware explainer Short: **[`video/last-look-e84-short.mp4`](video/last-look-e84-short.mp4)** (`42.7 s`, `30 fps`, H.264 + 48 kHz stereo AAC).
+## Demo Video
+**[Watch the Last Look E84 demo](video/last-look-e84-short.mp4)** (`42.7 s`, `1080×1920`, `30 fps`, H.264 + 48 kHz stereo AAC).
 
-![Last Look E84 Short — 8-Frame Storyboard](video/qa_contact_sheet.png)
+[![Last Look E84 demo storyboard — click to watch](video/qa_contact_sheet.png)](video/last-look-e84-short.mp4)
 
 To re-synthesize the voiceover, remix the audio bed, and re-render the MP4 locally:
 
